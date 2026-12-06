@@ -1,9 +1,5 @@
 # 项目协作说明
 
-## MVP 开发约定
-
-项目范围和交付检查见 [MVP 开发约定](./MVP.md)。
-
 ## Supabase
 
 - 项目为 `training-camp`，项目 ID 为 `xjhtxxnsignhukcpgsfk`，位于默认 Free 组织的新加坡区域。
