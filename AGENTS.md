@@ -1,5 +1,9 @@
 # 项目协作说明
 
+## 项目章程
+
+项目的 MVP 开发范围、验收检查和文档语言遵循[训练营项目章程](.specify/memory/constitution.md)。
+
 ## Supabase
 
 - 项目为 `training-camp`，项目 ID 为 `xjhtxxnsignhukcpgsfk`，位于默认 Free 组织的新加坡区域。
