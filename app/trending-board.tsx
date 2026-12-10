@@ -93,14 +93,16 @@ export function TrendingBoard({
           <p className="trending-status" role="status">
             {capturedAt ? (
               <>
-                {board?.stale ? '更新延迟 · 最近获取 ' : '最近更新 '}
+                {board?.stale
+                  ? '最近一期完整解读 · 榜单采集于 '
+                  : '本期榜单采集于 '}
                 <time dateTime={capturedAt}>
                   {timeInBeijing.format(new Date(capturedAt))}
                 </time>
                 <span>（北京时间）</span>
               </>
             ) : board ? (
-              '暂时无法读取百度热搜。页面会自动重试。'
+              '首期热搜解读正在后台整理，发布后会自动显示。'
             ) : (
               '正在读取百度热搜…'
             )}
@@ -111,7 +113,7 @@ export function TrendingBoard({
         </a>
       </div>
       {!!board?.trends.length && (
-        <TrendList trends={board.trends} publishedOnly />
+        <TrendList trends={board.trends} linkLabel="阅读解读" />
       )}
     </section>
   )

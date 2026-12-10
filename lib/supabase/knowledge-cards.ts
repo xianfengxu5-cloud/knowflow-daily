@@ -11,6 +11,17 @@ import { createClient } from './server'
 
 export type SavedKnowledgeCard = { card: KnowledgeCard; createdAt: string }
 
+export async function readBriefedTopicIds(topicIds: string[]) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('knowledge_cards')
+    .select('topic_id')
+    .in('topic_id', topicIds)
+    .abortSignal(AbortSignal.timeout(3_500))
+  if (error) throw new Error('暂时无法读取已发布的解读。')
+  return new Set(data.map(({ topic_id }) => topic_id))
+}
+
 export async function readKnowledgeCard(
   topicId: string,
 ): Promise<SavedKnowledgeCard | null> {

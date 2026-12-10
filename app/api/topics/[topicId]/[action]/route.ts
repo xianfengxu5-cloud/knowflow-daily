@@ -16,6 +16,7 @@ import {
 } from '../../../../../lib/deepseek/research-checkpoint'
 import { prepareStoryReading } from '../../../../../lib/deepseek/story-reading'
 import { readUefaArticle } from '../../../../../lib/deepseek/uefa-article'
+import { hasBaiduPrewarmToken } from '../../../../../lib/discovery/baidu-refresh-auth.mjs'
 import {
   bayernSnapshotTopicId,
   readDouyinSnapshotTopic,
@@ -277,7 +278,8 @@ export async function POST(
         { status: topic === null ? 404 : 503 },
       )
     const key = process.env.DEEPSEEK_API_KEY?.trim()
-    if (!key || !process.env.SUPABASE_SECRET_KEY?.trim()) {
+    const secret = process.env.SUPABASE_SECRET_KEY?.trim()
+    if (!key || !secret) {
       return Response.json(
         { error: '热点解读暂未就绪，请稍后重试。' },
         { status: 503 },
@@ -364,7 +366,9 @@ export async function POST(
             }
             return initial
           },
-          briefingIpKey(request, key),
+          hasBaiduPrewarmToken(request, secret)
+            ? undefined
+            : briefingIpKey(request, key),
         )
         return result.state === 'ready'
           ? Response.json({

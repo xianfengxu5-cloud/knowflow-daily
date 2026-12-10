@@ -12,6 +12,14 @@ export default async function refreshBaiduBoard(_request, context) {
 
   const url = new URL('/api/trending', context.site.url)
   url.protocol = 'https:'
+  await Promise.all([
+    refreshBaidu(url, secret),
+    queuePrewarm(url, secret, { board: 'douyin' }),
+  ])
+  return new Response(null, { status: 204 })
+}
+
+async function refreshBaidu(url, secret) {
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'x-knowflow-refresh': baiduRefreshToken(secret) },
@@ -22,6 +30,10 @@ export default async function refreshBaiduBoard(_request, context) {
     throw new Error(`Baidu board refresh failed with HTTP ${response.status}`)
   const { capturedAt } = await response.json()
   console.log('Saved Baidu board snapshot', capturedAt)
+  await queuePrewarm(url, secret, { board: 'baidu', capturedAt })
+}
+
+async function queuePrewarm(url, secret, batch) {
   try {
     const queued = await fetch(
       new URL('/.netlify/functions/prewarm-baidu-briefings-background', url),
@@ -31,15 +43,14 @@ export default async function refreshBaiduBoard(_request, context) {
           'Content-Type': 'application/json',
           'x-knowflow-prewarm': baiduPrewarmToken(secret),
         },
-        body: JSON.stringify({ capturedAt }),
+        body: JSON.stringify(batch),
         redirect: 'error',
         signal: AbortSignal.timeout(5_000),
       },
     )
     if (queued.status !== 202)
-      console.warn('Baidu prewarm was not queued', queued.status)
+      console.warn('Board prewarm was not queued', batch.board, queued.status)
   } catch {
-    console.warn('Baidu prewarm request was interrupted')
+    console.warn('Board prewarm request was interrupted', batch.board)
   }
-  return new Response(null, { status: 204 })
 }

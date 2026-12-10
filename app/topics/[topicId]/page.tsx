@@ -7,8 +7,6 @@ import {
   readDouyinSnapshotTopic,
 } from '../../../lib/discovery/douyin-snapshot'
 import {
-  baiduResearchVersion,
-  isBaiduFollowUpDue,
   isBaiduTopicId,
   isDiscoveredTopicId,
 } from '../../../lib/discovery/types'
@@ -33,8 +31,6 @@ export default async function DiscoveredTopicPage({
       readKnowledgeCard(topicId).catch(() => undefined),
     ])
     if (!topic) notFound()
-    const currentBaiduCard =
-      isBaidu && card?.card.researchVersion === baiduResearchVersion
 
     return (
       <main className="shell detail topic-detail">
@@ -46,7 +42,7 @@ export default async function DiscoveredTopicPage({
             {douyin ? '抖音热榜词条' : '百度热搜词条'}
           </p>
           <h1>{topic.title}</h1>
-          {isBaidu && !card ? (
+          {!card ? (
             <section className="detail-section" aria-label="解读状态">
               <p>
                 {card === null
@@ -59,12 +55,8 @@ export default async function DiscoveredTopicPage({
               key={topicId}
               topicId={topicId}
               initialCard={card}
-              checkFollowUp={
-                currentBaiduCard &&
-                isBaiduFollowUpDue(card.card.followUpCheckedAt)
-              }
-              autoPrepare={Boolean(douyin) || currentBaiduCard}
-              showPreparationStatus={!isBaidu}
+              autoPrepare={false}
+              showPreparationStatus={false}
             />
           )}
           <section className="detail-section" aria-labelledby="trend-origin">

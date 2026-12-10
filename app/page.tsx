@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { douyinSnapshot, douyinTopics } from '../lib/discovery/douyin-snapshot'
 import { readBaiduBoardSnapshot } from '../lib/supabase/baidu-topics'
 import { listDiscoveredTopics } from '../lib/supabase/discovered-topics'
+import { readBriefedTopicIds } from '../lib/supabase/knowledge-cards'
 import { featuredTopic } from './featured-topic'
 import { TrendList } from './trend-list'
 import { TrendingBoard } from './trending-board'
@@ -68,7 +69,16 @@ export default async function Home({
   if (category === 'sports' || category === 'tech') {
     return <CategoryPage category={category === 'sports' ? '体育' : '科技'} />
   }
-  const baiduBoard = await readBaiduBoardSnapshot().catch(() => undefined)
+  const [baiduBoard, douyinBriefings] = await Promise.all([
+    readBaiduBoardSnapshot().catch(() => undefined),
+    readBriefedTopicIds(douyinTopics.map(({ topicId }) => topicId)).catch(
+      () => null,
+    ),
+  ])
+  const douyinReady = douyinBriefings?.size === douyinTopics.length
+  const readyFeatured = featured.filter(({ topic }) =>
+    douyinBriefings?.has(topic.topicId),
+  )
 
   return (
     <main className="shell home">
@@ -102,7 +112,15 @@ export default async function Home({
               查看快照来源 ↗
             </a>
           </div>
-          <TrendList trends={douyinTopics} />
+          {douyinReady ? (
+            <TrendList trends={douyinTopics} linkLabel="阅读解读" />
+          ) : (
+            <p className="home-status">
+              {douyinBriefings
+                ? '本期解读整理完成后会在这里发布。'
+                : '暂时无法读取本期解读，请稍后再打开。'}
+            </p>
+          )}
         </section>
       </div>
       <section
@@ -114,7 +132,7 @@ export default async function Home({
           <h2 id="featured-heading">精选解读</h2>
         </div>
         <div className="home-edition">
-          {featured.map(({ topic, title, summary }) => (
+          {readyFeatured.map(({ topic, title, summary }) => (
             <article className="home-story" key={topic.topicId}>
               <p className="topic-meta">抖音热榜 · 第 {topic.rank} 条</p>
               <h3>
@@ -125,6 +143,9 @@ export default async function Home({
               <p>{summary}</p>
             </article>
           ))}
+          {readyFeatured.length === 0 && (
+            <p className="home-status">暂时没有可阅读的精选解读。</p>
+          )}
         </div>
       </section>
       {process.env.NODE_ENV === 'development' && (
