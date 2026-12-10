@@ -15,12 +15,17 @@ const timeInBeijing = new Intl.DateTimeFormat('zh-CN', {
   hourCycle: 'h23',
 })
 
-export function TrendingBoard() {
-  const [board, setBoard] = useState<LinkedBaiduBoard>()
+export function TrendingBoard({
+  initialBoard,
+}: {
+  initialBoard?: LinkedBaiduBoard
+}) {
+  const [board, setBoard] = useState(initialBoard)
+  const hasInitialTrends = Boolean(initialBoard?.trends.length)
 
   useEffect(() => {
     const controller = new AbortController()
-    let lastChecked = -Infinity
+    let lastChecked = hasInitialTrends ? performance.now() : -Infinity
     let pending = false
 
     async function refresh() {
@@ -72,7 +77,7 @@ export function TrendingBoard() {
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [])
+  }, [hasInitialTrends])
 
   const capturedAt = board?.trends[0]?.capturedAt
 
@@ -88,7 +93,7 @@ export function TrendingBoard() {
           <p className="trending-status" role="status">
             {capturedAt ? (
               <>
-                {board?.stale ? '更新失败 · 最近获取 ' : '最近更新 '}
+                {board?.stale ? '更新延迟 · 最近获取 ' : '最近更新 '}
                 <time dateTime={capturedAt}>
                   {timeInBeijing.format(new Date(capturedAt))}
                 </time>

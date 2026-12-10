@@ -1,7 +1,7 @@
 import 'server-only'
 
 import { createHash } from 'node:crypto'
-import type { BaiduTrend } from '../discovery/types'
+import type { BaiduTrend, LinkedBaiduBoard } from '../discovery/types'
 import { createAdminClient } from './admin'
 import { createClient } from './server'
 
@@ -10,21 +10,33 @@ export function baiduTopicId(title: string) {
   return `baidu-${createHash('sha256').update(normalized).digest('hex').slice(0, 20)}`
 }
 
-const calendarDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Shanghai',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
+export async function saveBaiduBoardSnapshot(trends: BaiduTrend[]) {
+  const { error } = await createAdminClient()
+    .rpc('save_baidu_board_snapshot', {
+      p_captured_at: trends[0].capturedAt,
+      p_trends: trends.map((trend) => ({
+        ...trend,
+        topicId: baiduTopicId(trend.title),
+      })),
+    })
+    .abortSignal(AbortSignal.timeout(5_000))
+  if (error) throw new Error('暂时无法保存百度热搜榜单。')
+}
 
-export async function saveBaiduTopics(trends: BaiduTrend[]) {
-  return saveBoardTopics(
-    trends.map(({ title, capturedAt }) => ({
-      id: baiduTopicId(title),
-      title,
-      curated_at: calendarDate.format(new Date(capturedAt)),
-    })),
-  )
+export async function readBaiduBoardSnapshot(): Promise<LinkedBaiduBoard> {
+  const { data, error } = await createAdminClient()
+    .from('baidu_board_snapshot')
+    .select('captured_at, trends')
+    .eq('id', true)
+    .abortSignal(AbortSignal.timeout(3_500))
+    .maybeSingle()
+  if (error) throw new Error('暂时无法读取百度榜单快照。')
+  return data
+    ? {
+        trends: data.trends,
+        stale: Date.now() - Date.parse(data.captured_at) >= 7 * 60_000,
+      }
+    : { trends: [], stale: true }
 }
 
 export async function saveBoardTopics(

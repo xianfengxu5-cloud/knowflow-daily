@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { douyinSnapshot, douyinTopics } from '../lib/discovery/douyin-snapshot'
+import { readBaiduBoardSnapshot } from '../lib/supabase/baidu-topics'
 import { listDiscoveredTopics } from '../lib/supabase/discovered-topics'
 import { featuredTopic } from './featured-topic'
 import { TrendList } from './trend-list'
@@ -67,6 +68,7 @@ export default async function Home({
   if (category === 'sports' || category === 'tech') {
     return <CategoryPage category={category === 'sports' ? '体育' : '科技'} />
   }
+  const baiduBoard = await readBaiduBoardSnapshot().catch(() => undefined)
 
   return (
     <main className="shell home">
@@ -79,7 +81,7 @@ export default async function Home({
         <a href="#featured-stories">精选解读</a>
       </nav>
       <div className="home-boards">
-        <TrendingBoard />
+        <TrendingBoard initialBoard={baiduBoard} />
         <section
           className="trending-board"
           id="douyin"
