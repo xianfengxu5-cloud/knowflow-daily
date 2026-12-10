@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CardPoint } from '../../../lib/deepseek/card'
 import {
   baiduResearchVersion,
@@ -27,6 +27,9 @@ export function TopicBriefing({
   const [error, setError] = useState('')
   const [preparationProgress, setPreparationProgress] = useState('')
   const [attempt, setAttempt] = useState(0)
+  const checkpoint = useRef<
+    { action: 'expand' | 'finish'; ticket: string } | undefined
+  >(undefined)
   const saved = prepared ?? initialCard
   const isBaidu = isBaiduTopicId(topicId)
   const hasStory = isBaidu || topicId.startsWith('douyin-')
@@ -47,25 +50,36 @@ export function TopicBriefing({
       saved?: SavedKnowledgeCard
       ticket?: string
       error?: string
+      expired?: boolean
     }
 
     async function postStep(
       action: string,
       ticket?: string,
     ): Promise<Preparation> {
-      const response = await fetch(`${endpoint}/${action}`, {
-        method: 'POST',
-        headers: ticket
-          ? { 'Content-Type': 'application/json' }
-          : { 'X-Knowflow-Stream': '1' },
-        body: ticket ? JSON.stringify({ ticket }) : undefined,
-      })
-      if (response.status === 429) {
-        return { error: '解读请求较多，请一分钟后再试。' }
+      for (let poll = 0; poll <= 12 && !ignore; poll++) {
+        const response = await fetch(`${endpoint}/${action}`, {
+          method: 'POST',
+          headers: ticket ? { 'Content-Type': 'application/json' } : undefined,
+          body: ticket ? JSON.stringify({ ticket }) : undefined,
+        })
+        if (response.status === 202) {
+          setPreparationProgress('这篇解读正在生成，完成后会自动显示…')
+          await new Promise((resolve) => setTimeout(resolve, 3_000))
+          continue
+        }
+        const result: Preparation = await response.json().catch(() => {
+          if (response.status === 429)
+            return { error: '解读请求较多，请一分钟后再试。' }
+          throw new Error('请求中断')
+        })
+        if (!response.ok && !result.error) throw new Error('请求中断')
+        return {
+          ...result,
+          expired: Boolean(ticket && response.status === 400),
+        }
       }
-      const result: Preparation = await response.json()
-      if (!response.ok && !result.error) throw new Error('请求中断')
-      return result
+      return { error: '这篇解读仍在生成，请稍后重试。' }
     }
 
     async function readAvailableCard() {
@@ -87,27 +101,37 @@ export function TopicBriefing({
 
     async function prepare() {
       try {
-        let result: Preparation =
-          initialCard &&
-          needsReading &&
-          !checkFollowUp &&
-          (!isBaidu ||
-            initialCard.card.researchVersion === baiduResearchVersion)
+        let result: Preparation = checkpoint.current
+          ? {}
+          : initialCard &&
+              needsReading &&
+              !checkFollowUp &&
+              (!isBaidu ||
+                initialCard.card.researchVersion === baiduResearchVersion)
             ? { saved: initialCard }
             : await postStep('prepare').catch(async () => ({
                 saved: await readAvailableCard(),
               }))
-        if (result.ticket && !ignore) {
+        if (ignore) return
+        if (result.ticket)
+          checkpoint.current = { action: 'expand', ticket: result.ticket }
+        if (checkpoint.current?.action === 'expand') {
           setPreparationProgress('已找到首批报道，正在补查事件背景和进展…')
-          result = await postStep('expand', result.ticket)
+          result = await postStep('expand', checkpoint.current.ticket)
+          if (ignore) return
+          if (result.ticket)
+            checkpoint.current = { action: 'finish', ticket: result.ticket }
         }
-        if (result.ticket && !ignore) {
+        if (checkpoint.current?.action === 'finish') {
           setPreparationProgress('资料已就绪，正在整理正文和引用…')
-          result = await postStep('finish', result.ticket).catch(async () => ({
-            saved: await readAvailableCard(),
-          }))
+          result = await postStep('finish', checkpoint.current.ticket).catch(
+            async () => ({
+              saved: await readAvailableCard(),
+            }),
+          )
         }
         if (ignore) return
+        if (result.expired || result.saved) checkpoint.current = undefined
         if (!result.saved) {
           setError(result.error ?? '解读暂时没有整理完成。')
           return

@@ -20,7 +20,11 @@ export async function prepareStoryReading(
 ) {
   if (saved.card.reading) return saved
 
-  const evidence = await readTopicEvidence(topicId, true)
+  const evidence = await readTopicEvidence(
+    topicId,
+    true,
+    AbortSignal.timeout(4_000),
+  )
   if (!evidence.length) return saved
   const { match, qualification, claim, attention, developments } = saved.card
   const focusOnQualification =
@@ -47,6 +51,7 @@ export async function prepareStoryReading(
       })),
     },
     2_100,
+    15_000,
   )
   if (!result) return saved
   const { question, lead } = result

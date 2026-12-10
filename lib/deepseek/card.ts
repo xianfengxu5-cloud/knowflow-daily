@@ -142,6 +142,7 @@ export async function requestJsonCompletion(
   system: string,
   input: unknown,
   maxTokens: number,
+  timeoutMs = 30_000,
 ) {
   const response = await fetch('https://api.deepseek.com/chat/completions', {
     method: 'POST',
@@ -150,7 +151,7 @@ export async function requestJsonCompletion(
       'Content-Type': 'application/json',
     },
     cache: 'no-store',
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(timeoutMs),
     body: JSON.stringify({
       model: 'deepseek-flash',
       thinking: { type: 'disabled' },

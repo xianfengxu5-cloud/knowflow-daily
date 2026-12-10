@@ -75,14 +75,16 @@ export async function saveTopicFollowUp(
 export async function readTopicEvidence(
   topicId: string,
   oldestFirst = false,
+  signal?: AbortSignal,
 ): Promise<{ source_id: number; title: string; body: string }[]> {
-  const { data, error } = await createAdminClient()
+  const query = createAdminClient()
     .from('evidence_sources')
     .select('source_id, title, body')
     .eq('topic_id', topicId)
     .not('body', 'is', null)
     .order('source_id', { ascending: oldestFirst })
     .limit(12)
+  const { data, error } = await (signal ? query.abortSignal(signal) : query)
   if (error) throw new Error('旧解读的原始资料暂时无法读取。')
   return data ?? []
 }

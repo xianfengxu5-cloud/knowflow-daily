@@ -31,14 +31,21 @@ import {
   readBaiduTopic,
   saveBoardTopics,
 } from '../../../../../lib/supabase/baidu-topics'
+import {
+  briefingIpKey,
+  runBriefingStage,
+} from '../../../../../lib/supabase/briefing-stage-cache'
 import { readDiscoveredTopic } from '../../../../../lib/supabase/discovered-topics'
 import {
   readKnowledgeCard,
+  type SavedKnowledgeCard,
   saveKnowledgeCard,
 } from '../../../../../lib/supabase/knowledge-cards'
 import { bayernBriefingSources } from '../../../../featured-topic'
 
 const preparing = new Map<string, ReturnType<typeof prepareBriefing>>()
+const researchCacheMs = 24 * 60 * 60_000
+const fallbackCacheMs = 5 * 60_000
 type ResearchTopic = Pick<Candidate, 'title'> &
   Partial<Pick<Candidate, 'takeaway' | 'sources'>> & {
     boardDate?: string
@@ -99,53 +106,17 @@ async function prepareBriefing(
   topicId: string,
   candidate: ResearchTopic,
   key: string,
-  includeReading: boolean,
 ) {
   const saved = await readKnowledgeCard(topicId)
-  const isBaidu = isBaiduTopicId(topicId)
-  const isBoardTopic = isBaidu || topicId.startsWith('douyin-')
-  if (
-    saved &&
-    (!isBaidu || saved.card.researchVersion === baiduResearchVersion)
-  ) {
-    const current =
-      isBoardTopic && includeReading
-        ? await prepareStoryReading(topicId, candidate, saved, key).catch(
-            () => saved,
-          )
-        : saved
-    if (
-      isBaidu &&
-      candidate.boardDate &&
-      isBaiduFollowUpDue(current.card.followUpCheckedAt)
-    ) {
-      try {
-        return await checkBaiduFollowUp(
-          topicId,
-          { title: candidate.title, boardDate: candidate.boardDate },
-          current,
-          key,
-        )
-      } catch (error) {
-        if (!saved.card.reading && current.card.reading) return current
-        throw error
-      }
-    }
-    return current
-  }
-  const initial = await getTopicResearch(candidate, key)
-  if (isBoardTopic && !includeReading) {
-    return { ticket: sealResearch(initial, key, `${topicId}:expand`) }
-  }
-  const groups = isBoardTopic
-    ? await supplementResearch(candidate, initial, key)
-    : initial
-  const generated = await buildBoardCard(topicId, candidate, groups, key)
-  return isBoardTopic && includeReading
-    ? prepareStoryReading(topicId, candidate, generated, key).catch(
-        () => generated,
-      )
-    : generated
+  return (
+    saved ??
+    buildBoardCard(
+      topicId,
+      candidate,
+      await getTopicResearch(candidate, key),
+      key,
+    )
+  )
 }
 
 async function supplementResearch(
@@ -193,54 +164,48 @@ async function prepareResponse(
   topicId: string,
   topic: ResearchTopic,
   key: string,
-  stream = false,
 ) {
-  const executionId = `${topicId}:${stream}`
-  let pending = preparing.get(executionId)
+  let pending = preparing.get(topicId)
   if (!pending) {
-    pending = prepareBriefing(topicId, topic, key, !stream).finally(() => {
-      preparing.delete(executionId)
+    pending = prepareBriefing(topicId, topic, key).finally(() => {
+      preparing.delete(topicId)
     })
-    preparing.set(executionId, pending)
+    preparing.set(topicId, pending)
   }
-  const result = pending.then(
-    (saved) => ('ticket' in saved ? saved : { saved }),
-    (error: unknown) => ({
-      error: error instanceof Error ? error.message : '暂时无法整理这篇解读。',
-    }),
-  )
-  if (!stream) {
-    const payload = await result
-    return Response.json(payload, { status: 'error' in payload ? 502 : 200 })
+  try {
+    return Response.json({ saved: await pending })
+  } catch (error) {
+    return briefingError(error)
   }
+}
 
-  // JSON permits leading whitespace. Keep the connection active while the AI works.
-  const encoder = new TextEncoder()
-  const heartbeat = encoder.encode(`${' '.repeat(1024)}\n`)
-  let timer: ReturnType<typeof setInterval> | undefined
-  const body = new ReadableStream<Uint8Array>({
-    start(controller) {
-      controller.enqueue(heartbeat)
-      timer = setInterval(() => controller.enqueue(heartbeat), 5_000)
-      void result.then((payload) => {
-        if (timer === undefined) return
-        clearInterval(timer)
-        timer = undefined
-        controller.enqueue(encoder.encode(JSON.stringify(payload)))
-        controller.close()
-      })
+function briefingError(error: unknown) {
+  return Response.json(
+    {
+      error: error instanceof Error ? error.message : '暂时无法整理这篇解读。',
     },
-    cancel() {
-      clearInterval(timer)
-      timer = undefined
-    },
-  })
-  return new Response(body, {
-    headers: {
-      'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store, no-transform',
-    },
-  })
+    { status: 502 },
+  )
+}
+
+function pendingStage(state: 'pending' | 'limited') {
+  return state === 'limited'
+    ? Response.json(
+        { error: '一分钟内最多开始 5 篇新解读，请稍后再试。' },
+        { status: 429, headers: { 'Retry-After': '60' } },
+      )
+    : Response.json({ pending: true }, { status: 202 })
+}
+
+function isCurrentCard(
+  topicId: string,
+  saved: SavedKnowledgeCard | null,
+): saved is SavedKnowledgeCard {
+  return (
+    !!saved &&
+    (!isBaiduTopicId(topicId) ||
+      saved.card.researchVersion === baiduResearchVersion)
+  )
 }
 
 export async function GET(
@@ -314,60 +279,109 @@ export async function POST(
             primarySources: bayernBriefingSources,
           }
         : topic
-    if (action === 'reading') {
-      try {
-        const saved = await readKnowledgeCard(topicId)
-        return saved
-          ? Response.json({
-              saved: await prepareStoryReading(topicId, candidate, saved, key),
-            })
-          : Response.json({ saved: null }, { status: 404 })
-      } catch {
-        return Response.json({ saved: null }, { status: 502 })
+    const scope = `${topicId}:${baiduResearchVersion}`
+    try {
+      const saved = await readKnowledgeCard(topicId)
+      if (action === 'reading') {
+        if (!saved) return Response.json({ saved: null }, { status: 404 })
+        if (saved.card.reading) return Response.json({ saved })
+        const result = await runBriefingStage(
+          `${scope}:reading:${saved.createdAt}`,
+          fallbackCacheMs,
+          () =>
+            prepareStoryReading(topicId, candidate, saved, key).catch(
+              (error: unknown) => {
+                console.warn('主线整理已降级', {
+                  topicId,
+                  reason: error instanceof Error ? error.message : 'unknown',
+                })
+                return saved
+              },
+            ),
+        ).catch(() => null)
+        return Response.json({
+          saved: result?.state === 'ready' ? result.value : saved,
+        })
       }
-    }
-    if (action === 'expand' || action === 'finish') {
+
+      if (action === 'prepare') {
+        if (isCurrentCard(topicId, saved)) {
+          if (
+            isBaiduTopicId(topicId) &&
+            candidate.boardDate &&
+            isBaiduFollowUpDue(saved.card.followUpCheckedAt)
+          ) {
+            const followUpTopic = {
+              title: candidate.title,
+              boardDate: candidate.boardDate,
+            }
+            const result = await runBriefingStage(
+              `${scope}:updates:${saved.card.followUpCheckedAt ?? saved.createdAt}`,
+              fallbackCacheMs,
+              () =>
+                checkBaiduFollowUp(topicId, followUpTopic, saved, key).catch(
+                  () => saved,
+                ),
+            ).catch(() => null)
+            return Response.json({
+              saved: result?.state === 'ready' ? result.value : saved,
+            })
+          }
+          return Response.json({ saved })
+        }
+        const result = await runBriefingStage(
+          `${scope}:prepare`,
+          researchCacheMs,
+          async () => {
+            const initial = await getTopicResearch(candidate, key)
+            if (initial.every((group) => !group.sources.length)) {
+              throw new Error('暂时没有找到可核对的报道，稍后可以重试。')
+            }
+            return initial
+          },
+          briefingIpKey(request, key),
+        )
+        return result.state === 'ready'
+          ? Response.json({
+              ticket: sealResearch(result.value, key, `${topicId}:expand`),
+            })
+          : pendingStage(result.state)
+      }
+
       const input: { ticket?: unknown } | null = await request
         .json()
         .catch(() => null)
       const groups = openResearch(input?.ticket, key, `${topicId}:${action}`)
       if (!groups) {
         return Response.json(
-          { error: '这次检索已失效，请重试解读。' },
+          { error: '这次检索凭据已失效，重试会读取仍可用的检索进度。' },
           { status: 400 },
         )
       }
-      try {
-        if (action === 'expand') {
-          const expanded = await supplementResearch(candidate, groups, key)
-          return Response.json({
-            ticket: sealResearch(expanded, key, `${topicId}:finish`),
-          })
-        }
-        const existing = await readKnowledgeCard(topicId)
-        const saved =
-          existing &&
-          (!isBaiduTopicId(topicId) ||
-            existing.card.researchVersion === baiduResearchVersion)
-            ? existing
-            : await buildBoardCard(topicId, candidate, groups, key)
-        return Response.json({ saved })
-      } catch (error) {
-        return Response.json(
-          {
-            error:
-              error instanceof Error ? error.message : '暂时无法整理这篇解读。',
-          },
-          { status: 502 },
+      if (isCurrentCard(topicId, saved)) return Response.json({ saved })
+      if (action === 'expand') {
+        const result = await runBriefingStage(
+          `${scope}:expand`,
+          researchCacheMs,
+          () => supplementResearch(candidate, groups, key),
         )
+        return result.state === 'ready'
+          ? Response.json({
+              ticket: sealResearch(result.value, key, `${topicId}:finish`),
+            })
+          : pendingStage(result.state)
       }
+      const result = await runBriefingStage(
+        `${scope}:finish`,
+        researchCacheMs,
+        () => buildBoardCard(topicId, candidate, groups, key),
+      )
+      return result.state === 'ready'
+        ? Response.json({ saved: result.value })
+        : pendingStage(result.state)
+    } catch (error) {
+      return briefingError(error)
     }
-    return prepareResponse(
-      topicId,
-      candidate,
-      key,
-      request.headers.get('X-Knowflow-Stream') === '1',
-    )
   }
   if (
     !isDiscoveredTopicId(topicId) ||
