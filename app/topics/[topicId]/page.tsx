@@ -6,6 +6,7 @@ import {
   douyinSnapshot,
   readDouyinSnapshotTopic,
 } from '../../../lib/discovery/douyin-snapshot'
+import { readLocalTopicPreview } from '../../../lib/discovery/local-topic-visual'
 import {
   isBaiduTopicId,
   isDiscoveredTopicId,
@@ -13,6 +14,7 @@ import {
 import { readBaiduTopic } from '../../../lib/supabase/baidu-topics'
 import { readDiscoveredTopic } from '../../../lib/supabase/discovered-topics'
 import { readKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
+import { readSavedEvidenceSummary } from '../../../lib/supabase/topic-evidence-summaries'
 import { TrendNote } from '../../discover/trend-note'
 import { featuredTopic } from '../../featured-topic'
 import { TopicBriefing } from './topic-briefing'
@@ -31,6 +33,12 @@ export default async function DiscoveredTopicPage({
       readKnowledgeCard(topicId).catch(() => undefined),
     ])
     if (!topic) notFound()
+    const [preview, evidenceSummary] = card
+      ? await Promise.all([
+          readLocalTopicPreview(topicId, card),
+          readSavedEvidenceSummary(topicId, card).catch(() => undefined),
+        ])
+      : []
 
     return (
       <main className="shell detail topic-detail">
@@ -55,6 +63,8 @@ export default async function DiscoveredTopicPage({
               key={topicId}
               topicId={topicId}
               initialCard={card}
+              visual={preview?.visual}
+              evidenceSummary={evidenceSummary ?? preview?.evidenceSummary}
               autoPrepare={false}
               showPreparationStatus={false}
             />

@@ -21,6 +21,7 @@ import {
   bayernSnapshotTopicId,
   readDouyinSnapshotTopic,
 } from '../../../../../lib/discovery/douyin-snapshot'
+import { evidencePilotTopicId } from '../../../../../lib/discovery/topic-evidence-summary'
 import {
   baiduResearchVersion,
   type Candidate,
@@ -42,6 +43,7 @@ import {
   type SavedKnowledgeCard,
   saveKnowledgeCard,
 } from '../../../../../lib/supabase/knowledge-cards'
+import { prepareSavedEvidenceSummary } from '../../../../../lib/supabase/topic-evidence-summaries'
 import { bayernBriefingSources } from '../../../../featured-topic'
 
 const preparing = new Map<string, ReturnType<typeof prepareBriefing>>()
@@ -260,6 +262,33 @@ export async function POST(
   { params }: { params: Promise<{ topicId: string; action: string }> },
 ) {
   const { topicId, action } = await params
+  if (action === 'evidence-summary') {
+    if (topicId !== evidencePilotTopicId)
+      return new Response(null, { status: 404 })
+    const secret = process.env.SUPABASE_SECRET_KEY?.trim()
+    if (!secret || !hasBaiduPrewarmToken(request, secret))
+      return new Response(null, { status: 401 })
+    const key = process.env.DEEPSEEK_API_KEY?.trim()
+    if (!key) return new Response(null, { status: 503 })
+    try {
+      const [topic, saved] = await Promise.all([
+        readBaiduTopic(topicId),
+        readKnowledgeCard(topicId),
+      ])
+      if (!topic || !saved) return new Response(null, { status: 404 })
+      const result = await prepareSavedEvidenceSummary(
+        topicId,
+        topic,
+        saved,
+        key,
+      )
+      return result.state === 'ready'
+        ? Response.json({ available: !!result.value.evidenceSummary })
+        : pendingStage(result.state)
+    } catch (error) {
+      return briefingError(error)
+    }
+  }
   const douyin = topicId.startsWith('douyin-')
     ? readDouyinSnapshotTopic(topicId)
     : undefined

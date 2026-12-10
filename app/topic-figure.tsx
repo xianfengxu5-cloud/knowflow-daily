@@ -4,9 +4,11 @@ import type { TopicVisual } from '../lib/discovery/topic-visual'
 export function TopicFigure({
   visual,
   children,
+  renderSources,
 }: {
   visual: TopicVisual
   children?: ReactNode
+  renderSources?: (ids: number[]) => ReactNode
 }) {
   return (
     <figure className="topic-figure">
@@ -15,9 +17,11 @@ export function TopicFigure({
       </figcaption>
       {visual.kind === 'flow' ? (
         <div className="topic-figure-paths">
-          {visual.rows.map(({ label, steps, direction }) => (
+          {visual.rows.map(({ label, steps, direction, sources }) => (
             <div key={label}>
-              <p className="topic-figure-label">{label}</p>
+              <p className="topic-figure-label">
+                {label} {sources && renderSources?.(sources)}
+              </p>
               <ol
                 className={
                   direction === 'reverse'
@@ -40,10 +44,12 @@ export function TopicFigure({
         </div>
       ) : (
         <dl className="topic-figure-comparison">
-          {visual.rows.map(({ label, steps }) => (
+          {visual.rows.map(({ label, steps, sources }) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{steps[0]}</dd>
+              <dd>
+                {steps[0]} {sources && renderSources?.(sources)}
+              </dd>
             </div>
           ))}
         </dl>

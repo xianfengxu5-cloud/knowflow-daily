@@ -5,6 +5,7 @@ import {
   hasBaiduPrewarmToken,
 } from '../../lib/discovery/baidu-refresh-auth.mjs'
 import { douyinTopics } from '../../lib/discovery/douyin-snapshot.ts'
+import { evidencePilotTopicId } from '../../lib/discovery/topic-evidence-summary.ts'
 
 export const config = { background: true, method: 'POST' }
 
@@ -81,6 +82,18 @@ export default async function prewarmBaiduBriefings(request, context) {
   origin.protocol = 'https:'
   if (input?.board === 'douyin') {
     await prepareDouyinSnapshot(origin, dbUrl, secret)
+    return
+  }
+  if (input?.board === 'evidence') {
+    const result = await runStep(
+      origin,
+      { 'x-knowflow-prewarm': baiduPrewarmToken(secret) },
+      evidencePilotTopicId,
+      'evidence-summary',
+      undefined,
+      AbortSignal.timeout(50_000),
+    )
+    console.log('Evidence summary pilot checked', result.available)
     return
   }
   const capturedAt = input?.capturedAt

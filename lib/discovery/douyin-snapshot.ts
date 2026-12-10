@@ -9,6 +9,7 @@ function snapshotTopicId(rank: number) {
 }
 
 export const bayernSnapshotTopicId = snapshotTopicId(5)
+export const wttSnapshotTopicId = snapshotTopicId(2)
 
 const titles = [
   '总书记希望文艺工作者做这样的人',

@@ -2,16 +2,31 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { CardPoint } from '../../../lib/deepseek/card'
+import { wttSnapshotTopicId } from '../../../lib/discovery/douyin-snapshot'
 import { preferredSourceUrl } from '../../../lib/discovery/source-url'
+import {
+  evidenceKinds,
+  type TopicEvidenceSummary,
+} from '../../../lib/discovery/topic-evidence-summary'
+import type { TopicVisual } from '../../../lib/discovery/topic-visual'
 import {
   baiduResearchVersion,
   isBaiduTopicId,
 } from '../../../lib/discovery/types'
 import type { SavedKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
+import { TopicFigure } from '../../topic-figure'
+
+const evidenceLabels = {
+  report: '媒体报道',
+  response: '企业回应',
+  investigation: '调查进展',
+}
 
 export function TopicBriefing({
   topicId,
   initialCard,
+  visual,
+  evidenceSummary,
   background,
   takeaway,
   autoPrepare,
@@ -20,6 +35,8 @@ export function TopicBriefing({
 }: {
   topicId: string
   initialCard: SavedKnowledgeCard | null | undefined
+  visual?: TopicVisual
+  evidenceSummary?: TopicEvidenceSummary
   background?: string
   takeaway?: string
   autoPrepare: boolean
@@ -203,6 +220,13 @@ export function TopicBriefing({
   }
 
   const { card } = saved
+  const knowledgeCard =
+    process.env.NODE_ENV === 'development' &&
+    topicId === wttSnapshotTopicId &&
+    visual?.kind === 'flow' &&
+    visual.rows.length === 3
+      ? visual
+      : undefined
   const reading = card.reading
   const overview = reading?.lead ?? (hasStory ? card.match[0] : undefined)
   const timeline = card.timeline
@@ -247,28 +271,31 @@ export function TopicBriefing({
   ])
   const sources = new Map(card.sources.map((source) => [source.id, source]))
 
+  function citationLinks(sourceIds: number[]) {
+    return [...new Set(sourceIds)].map((id) => {
+      const source = sources.get(id)
+      if (!source) return null
+      const href = preferredSourceUrl(source.url)
+      const unencrypted = href.startsWith('http://')
+      return (
+        <a
+          className="citation"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`查看引用 ${id} · ${source.title}${unencrypted ? '（HTTP 原文）' : ''}`}
+          key={id}
+        >
+          [{id}]{unencrypted ? ' HTTP' : ''}
+        </a>
+      )
+    })
+  }
+
   function withCitations({ text, sources: sourceIds }: CardPoint) {
     return (
       <>
-        {text}{' '}
-        {[...new Set(sourceIds)].map((id) => {
-          const source = sources.get(id)
-          if (!source) return null
-          const href = preferredSourceUrl(source.url)
-          const unencrypted = href.startsWith('http://')
-          return (
-            <a
-              className="citation"
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={`查看引用 ${id} · ${source.title}${unencrypted ? '（HTTP 原文）' : ''}`}
-              key={id}
-            >
-              [{id}]{unencrypted ? ' HTTP' : ''}
-            </a>
-          )
-        })}
+        {text} {citationLinks(sourceIds)}
       </>
     )
   }
@@ -277,6 +304,22 @@ export function TopicBriefing({
     <div className="topic-briefing">
       {status}
       {overview && <p className="topic-lede">{withCitations(overview)}</p>}
+      {knowledgeCard && (
+        <aside className="briefing-knowledge" aria-labelledby="knowledge-title">
+          <h2 id="knowledge-title">{knowledgeCard.title}</h2>
+          <dl>
+            {knowledgeCard.rows.map(({ label, steps, sources }) => (
+              <div key={label}>
+                <dt>{label.split('：', 1)[0]}</dt>
+                <dd>
+                  {steps.join('，')}
+                  {sources && <> {citationLinks(sources)}</>}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </aside>
+      )}
       {reading && (
         <section className="briefing-section" aria-labelledby="story-question">
           <h2 id="story-question">{reading.question}</h2>
@@ -284,6 +327,25 @@ export function TopicBriefing({
             <p key={point.text}>{withCitations(point)}</p>
           ))}
         </section>
+      )}
+      {evidenceSummary && (
+        <section className="briefing-evidence" aria-labelledby="evidence-title">
+          <h2 id="evidence-title">消息从哪里来</h2>
+          <dl>
+            {evidenceKinds.map((kind) => {
+              const point = evidenceSummary[kind]
+              return point ? (
+                <div key={kind} data-kind={kind}>
+                  <dt>{evidenceLabels[kind]}</dt>
+                  <dd>{withCitations(point)}</dd>
+                </div>
+              ) : null
+            })}
+          </dl>
+        </section>
+      )}
+      {visual && !knowledgeCard && !evidenceSummary && (
+        <TopicFigure visual={visual} renderSources={citationLinks} />
       )}
       {!!card.developments?.length && (
         <section
