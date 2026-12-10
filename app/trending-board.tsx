@@ -110,7 +110,9 @@ export function TrendingBoard({
           百度原榜 <span aria-hidden="true">↗</span>
         </a>
       </div>
-      {!!board?.trends.length && <TrendList trends={board.trends} />}
+      {!!board?.trends.length && (
+        <TrendList trends={board.trends} publishedOnly />
+      )}
     </section>
   )
 }

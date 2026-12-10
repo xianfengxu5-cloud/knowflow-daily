@@ -33,6 +33,8 @@ export default async function DiscoveredTopicPage({
       readKnowledgeCard(topicId).catch(() => undefined),
     ])
     if (!topic) notFound()
+    const currentBaiduCard =
+      isBaidu && card?.card.researchVersion === baiduResearchVersion
 
     return (
       <main className="shell detail topic-detail">
@@ -44,18 +46,27 @@ export default async function DiscoveredTopicPage({
             {douyin ? '抖音热榜词条' : '百度热搜词条'}
           </p>
           <h1>{topic.title}</h1>
-          <TopicBriefing
-            key={topicId}
-            topicId={topicId}
-            initialCard={card}
-            checkFollowUp={
-              isBaidu &&
-              !!card &&
-              card.card.researchVersion === baiduResearchVersion &&
-              isBaiduFollowUpDue(card.card.followUpCheckedAt)
-            }
-            autoPrepare
-          />
+          {isBaidu && !card ? (
+            <section className="detail-section" aria-label="解读状态">
+              <p>
+                {card === null
+                  ? '这条热点的解读暂未发布。'
+                  : '解读暂时无法读取，请稍后再打开。'}
+              </p>
+            </section>
+          ) : (
+            <TopicBriefing
+              key={topicId}
+              topicId={topicId}
+              initialCard={card}
+              checkFollowUp={
+                currentBaiduCard &&
+                isBaiduFollowUpDue(card.card.followUpCheckedAt)
+              }
+              autoPrepare={Boolean(douyin) || currentBaiduCard}
+              showPreparationStatus={!isBaidu}
+            />
+          )}
           <section className="detail-section" aria-labelledby="trend-origin">
             <h2 id="trend-origin">榜单来源</h2>
             <a href={douyin ? douyinSnapshot.source : baiduBoardUrl}>

@@ -16,6 +16,7 @@ export function TopicBriefing({
   takeaway,
   autoPrepare,
   checkFollowUp = false,
+  showPreparationStatus = true,
 }: {
   topicId: string
   initialCard: SavedKnowledgeCard | null | undefined
@@ -23,6 +24,7 @@ export function TopicBriefing({
   takeaway?: string
   autoPrepare: boolean
   checkFollowUp?: boolean
+  showPreparationStatus?: boolean
 }) {
   const [prepared, setPrepared] = useState<SavedKnowledgeCard>()
   const [error, setError] = useState('')
@@ -158,7 +160,7 @@ export function TopicBriefing({
     }
   }, [topicId, needsPreparation, attempt])
 
-  const status = needsPreparation && !prepared && (
+  const status = showPreparationStatus && needsPreparation && !prepared && (
     <>
       <p className="topic-meta" role="status">
         {error
