@@ -25,7 +25,10 @@ export type BaiduBoard = {
 }
 
 export type LinkedBaiduBoard = {
-  trends: (BaiduTrend & { topicId: string })[]
+  trends: (BaiduTrend & {
+    topicId: string
+    briefingStatus?: 'ready' | 'preparing'
+  })[]
   stale: boolean
 }
 

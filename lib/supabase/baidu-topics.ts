@@ -25,11 +25,8 @@ export async function saveBaiduBoardSnapshot(trends: BaiduTrend[]) {
 
 export async function readBaiduBoardSnapshot(): Promise<LinkedBaiduBoard> {
   const { data, error } = await createAdminClient()
-    .from('baidu_board_snapshot')
-    .select('captured_at, trends')
-    .eq('id', true)
+    .rpc('read_baidu_board_with_briefings')
     .abortSignal(AbortSignal.timeout(3_500))
-    .maybeSingle()
   if (error) throw new Error('暂时无法读取百度榜单快照。')
   return data
     ? {

@@ -160,6 +160,31 @@ async function buildBoardCard(
   )
 }
 
+async function recoverMissingBodies(groups: ResearchGroup[], key: string) {
+  const alternatives = new Map<string, string>()
+  for (const { sources } of groups) {
+    for (const source of sources) {
+      if (source.bodyError) continue
+      const { hostname } = new URL(source.url)
+      if (!alternatives.has(hostname)) alternatives.set(hostname, source.url)
+    }
+  }
+  const recovered = new Map(
+    await Promise.all(
+      [...alternatives.values()]
+        .slice(0, 3)
+        .map(async (url) => [url, await fetchBody(url, key)] as const),
+    ),
+  )
+  return groups.map((group) => ({
+    ...group,
+    sources: group.sources.map((source) => ({
+      ...source,
+      ...recovered.get(source.url),
+    })),
+  }))
+}
+
 async function prepareResponse(
   topicId: string,
   topic: ResearchTopic,
@@ -371,14 +396,31 @@ export async function POST(
             })
           : pendingStage(result.state)
       }
+      const hasBody = groups.some(({ sources }) =>
+        sources.some(({ body }) => body),
+      )
       const result = await runBriefingStage(
         `${scope}:finish`,
-        researchCacheMs,
-        () => buildBoardCard(topicId, candidate, groups, key),
+        hasBody ? researchCacheMs : fallbackCacheMs,
+        async () => {
+          const material = hasBody
+            ? groups
+            : await recoverMissingBodies(groups, key)
+          if (
+            !material.some(({ sources }) => sources.some(({ body }) => body))
+          ) {
+            return {
+              error:
+                '找到了相关链接，但暂时读不到可核对的报道正文。可以稍后重试。',
+            }
+          }
+          return buildBoardCard(topicId, candidate, material, key)
+        },
       )
-      return result.state === 'ready'
-        ? Response.json({ saved: result.value })
-        : pendingStage(result.state)
+      if (result.state !== 'ready') return pendingStage(result.state)
+      return 'error' in result.value
+        ? Response.json(result.value, { status: 422 })
+        : Response.json({ saved: result.value })
     } catch (error) {
       return briefingError(error)
     }
