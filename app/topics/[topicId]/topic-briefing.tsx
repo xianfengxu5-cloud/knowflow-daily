@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { CardPoint } from '../../../lib/deepseek/card'
+import { preferredSourceUrl } from '../../../lib/discovery/source-url'
 import {
   baiduResearchVersion,
   isBaiduTopicId,
@@ -250,17 +251,21 @@ export function TopicBriefing({
         {text}{' '}
         {[...new Set(sourceIds)].map((id) => {
           const source = sources.get(id)
-          const unencrypted = source?.url.startsWith('http://')
-          return source ? (
+          if (!source) return null
+          const href = preferredSourceUrl(source.url)
+          const unencrypted = href.startsWith('http://')
+          return (
             <a
               className="citation"
-              href={source.url}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
               aria-label={`查看引用 ${id} · ${source.title}${unencrypted ? '（HTTP 原文）' : ''}`}
               key={id}
             >
               [{id}]{unencrypted ? ' HTTP' : ''}
             </a>
-          ) : null
+          )
         })}
       </>
     )

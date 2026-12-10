@@ -1,5 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /discover
-Sitemap: https://knowflow-training-camp.netlify.app/sitemap.xml
