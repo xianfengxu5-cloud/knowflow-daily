@@ -861,6 +861,11 @@ p.follow-up-status:not(:empty) {
 }
 
 @media (max-width: 42rem) {
+  .home,
+  .detail {
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .trending-list {
     grid-template-columns: 1fr;
     grid-template-rows: none;

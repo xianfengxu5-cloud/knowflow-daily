@@ -25,6 +25,7 @@ export function TopicBriefing({
 }) {
   const [prepared, setPrepared] = useState<SavedKnowledgeCard>()
   const [error, setError] = useState('')
+  const [preparationProgress, setPreparationProgress] = useState('')
   const [attempt, setAttempt] = useState(0)
   const saved = prepared ?? initialCard
   const isBaidu = isBaiduTopicId(topicId)
@@ -59,6 +60,9 @@ export function TopicBriefing({
           : { 'X-Knowflow-Stream': '1' },
         body: ticket ? JSON.stringify({ ticket }) : undefined,
       })
+      if (response.status === 429) {
+        return { error: '解读请求较多，请一分钟后再试。' }
+      }
       const result: Preparation = await response.json()
       if (!response.ok && !result.error) throw new Error('请求中断')
       return result
@@ -93,9 +97,12 @@ export function TopicBriefing({
             : await postStep('prepare').catch(async () => ({
                 saved: await readAvailableCard(),
               }))
-        if (result.ticket && !ignore)
-          result = await postStep('expand', result.ticket)
         if (result.ticket && !ignore) {
+          setPreparationProgress('已找到首批报道，正在补查事件背景和进展…')
+          result = await postStep('expand', result.ticket)
+        }
+        if (result.ticket && !ignore) {
+          setPreparationProgress('资料已就绪，正在整理正文和引用…')
           result = await postStep('finish', result.ticket).catch(async () => ({
             saved: await readAvailableCard(),
           }))
@@ -139,7 +146,8 @@ export function TopicBriefing({
             ? '正在根据已有报道梳理这篇解读的主线…'
             : checkFollowUp
               ? '正在查阅这件事的后续报道…'
-              : '正在查阅报道，并补找事件细节和前因后果…'}
+              : preparationProgress ||
+                '正在查阅报道，并补找事件细节和前因后果…'}
       </p>
       {error && (
         <button
@@ -147,6 +155,7 @@ export function TopicBriefing({
           type="button"
           onClick={() => {
             setError('')
+            setPreparationProgress('')
             setAttempt((previous) => previous + 1)
           }}
         >
@@ -217,14 +226,15 @@ export function TopicBriefing({
         {text}{' '}
         {[...new Set(sourceIds)].map((id) => {
           const source = sources.get(id)
+          const unencrypted = source?.url.startsWith('http://')
           return source ? (
             <a
               className="citation"
               href={source.url}
-              aria-label={`查看引用 ${id} · ${source.title}`}
+              aria-label={`查看引用 ${id} · ${source.title}${unencrypted ? '（HTTP 原文）' : ''}`}
               key={id}
             >
-              [{id}]
+              [{id}]{unencrypted ? ' HTTP' : ''}
             </a>
           ) : null
         })}
