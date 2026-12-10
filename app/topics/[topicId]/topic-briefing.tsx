@@ -221,7 +221,6 @@ export function TopicBriefing({
 
   const { card } = saved
   const knowledgeCard =
-    process.env.NODE_ENV === 'development' &&
     topicId === wttSnapshotTopicId &&
     visual?.kind === 'flow' &&
     visual.rows.length === 3

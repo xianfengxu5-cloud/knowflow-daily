@@ -15,6 +15,7 @@ import { readBaiduTopic } from '../../../lib/supabase/baidu-topics'
 import { readDiscoveredTopic } from '../../../lib/supabase/discovered-topics'
 import { readKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
 import { readSavedEvidenceSummary } from '../../../lib/supabase/topic-evidence-summaries'
+import { readSavedKnowledgeCard } from '../../../lib/supabase/topic-knowledge-cards'
 import { TrendNote } from '../../discover/trend-note'
 import { featuredTopic } from '../../featured-topic'
 import { TopicBriefing } from './topic-briefing'
@@ -33,10 +34,11 @@ export default async function DiscoveredTopicPage({
       readKnowledgeCard(topicId).catch(() => undefined),
     ])
     if (!topic) notFound()
-    const [preview, evidenceSummary] = card
+    const [preview, evidenceSummary, knowledgeCard] = card
       ? await Promise.all([
           readLocalTopicPreview(topicId, card),
           readSavedEvidenceSummary(topicId, card).catch(() => undefined),
+          readSavedKnowledgeCard(topicId, card).catch(() => undefined),
         ])
       : []
 
@@ -63,7 +65,7 @@ export default async function DiscoveredTopicPage({
               key={topicId}
               topicId={topicId}
               initialCard={card}
-              visual={preview?.visual}
+              visual={knowledgeCard ?? preview?.visual}
               evidenceSummary={evidenceSummary ?? preview?.evidenceSummary}
               autoPrepare={false}
               showPreparationStatus={false}

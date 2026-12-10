@@ -5,8 +5,10 @@ import {
   evidencePilotTopicId,
   readCitedEvidenceSummary,
 } from '../discovery/topic-evidence-summary'
-import { createAdminClient } from './admin'
-import { runBriefingStage } from './briefing-stage-cache'
+import {
+  readBriefingStageResult,
+  runBriefingStage,
+} from './briefing-stage-cache'
 import { readTopicEvidence, type SavedKnowledgeCard } from './knowledge-cards'
 
 const resultTtlMs = 30 * 24 * 60 * 60_000
@@ -45,14 +47,9 @@ export async function readSavedEvidenceSummary(
   saved: SavedKnowledgeCard,
 ) {
   if (topicId !== evidencePilotTopicId) return undefined
-  const { data, error } = await createAdminClient()
-    .from('briefing_stage_cache')
-    .select('result')
-    .eq('scope', scopeFor(topicId, saved))
-    .gt('expires_at', new Date().toISOString())
-    .abortSignal(AbortSignal.timeout(1_000))
-    .maybeSingle()
-  if (error) return undefined
+  const data = (await readBriefingStageResult(scopeFor(topicId, saved))) as
+    | { evidenceSummary?: unknown }
+    | undefined
   const sources = new Set(saved.card.sources.map(({ id }) => id))
-  return readCitedEvidenceSummary(data?.result?.evidenceSummary, sources)
+  return readCitedEvidenceSummary(data?.evidenceSummary, sources)
 }

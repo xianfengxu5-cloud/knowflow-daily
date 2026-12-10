@@ -6,6 +6,17 @@ import { createAdminClient } from './admin'
 
 type Stage<T> = { state: 'ready'; value: T } | { state: 'pending' | 'limited' }
 
+export async function readBriefingStageResult(scope: string): Promise<unknown> {
+  const { data, error } = await createAdminClient()
+    .from('briefing_stage_cache')
+    .select('result')
+    .eq('scope', scope)
+    .gt('expires_at', new Date().toISOString())
+    .abortSignal(AbortSignal.timeout(1_000))
+    .maybeSingle()
+  return error ? undefined : data?.result
+}
+
 export function briefingIpKey(request: Request, key: string) {
   const ip = request.headers.get('x-nf-client-connection-ip')?.trim() ?? ''
   // The Netlify connection header is supplied by the platform. Do not use forwarded-for.

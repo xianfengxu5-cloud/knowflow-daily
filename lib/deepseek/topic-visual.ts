@@ -17,6 +17,7 @@ async function reviewVisual(
   visual: TopicVisual,
   evidence: VisualEvidence[],
   key: string,
+  timeoutMs = 15_000,
 ) {
   return requestJsonCompletion(
     key,
@@ -28,7 +29,7 @@ async function reviewVisual(
       ),
     },
     450,
-    15_000,
+    timeoutMs,
   )
 }
 
@@ -37,6 +38,7 @@ export async function proposeTopicVisual(
   card: KnowledgeCard,
   evidence: VisualEvidence[],
   key: string,
+  knowledgeFocus?: string,
 ): Promise<{ visual: TopicVisual | null; reason: string }> {
   const publishedIds = new Set(card.sources.map(({ id }) => id))
   const sources = evidence
@@ -46,18 +48,24 @@ export async function proposeTopicVisual(
   if (!sources.length) return { visual: null, reason: '没有可核对的报道正文' }
   const { reading, match, qualification, claim, developments } = card
   let rejection: string | undefined
-  for (let attempt = 0; attempt < 2; attempt++) {
+  const attempts = knowledgeFocus ? 1 : 2
+  const prompt = knowledgeFocus
+    ? `${instructions}
+本轮做一张独立知识卡，用 flow 输出刚好三行。优先回答给定的 knowledgeFocus。前两行分别用“积分通道”和“外卡通道”作标题，第三行用报道里的参赛者姓名作标题，说明该组合走了哪条路径。每行写一个短句，只有证据直接支持才解释原因。两个参赛路径并列，省略比赛胜负、其他项目资格及与规则无关的背景。`
+    : instructions
+  for (let attempt = 0; attempt < attempts; attempt++) {
     const result = await requestJsonCompletion(
       key,
-      instructions,
+      prompt,
       {
         title,
         article: { reading, match, qualification, claim, developments },
         evidence: sources,
+        knowledgeFocus,
         previousRejection: rejection,
       },
       1_400,
-      18_000,
+      knowledgeFocus ? 12_000 : 18_000,
     )
     if (!result || typeof result.reason !== 'string')
       throw new Error('配图判断缺少有效输出')
@@ -81,7 +89,12 @@ export async function proposeTopicVisual(
     const evidenceIds = new Set(sources.map(({ source_id }) => source_id))
     if (!isCitedTopicVisual(visual, evidenceIds))
       throw new Error('配图格式或引用未通过检查')
-    const review = await reviewVisual(visual, sources, key)
+    const review = await reviewVisual(
+      visual,
+      sources,
+      key,
+      knowledgeFocus ? 10_000 : undefined,
+    )
     if (review?.approved === true) return { visual, reason: result.reason }
     rejection =
       typeof review?.reason === 'string'

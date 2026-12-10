@@ -20,6 +20,7 @@ import { hasBaiduPrewarmToken } from '../../../../../lib/discovery/baidu-refresh
 import {
   bayernSnapshotTopicId,
   readDouyinSnapshotTopic,
+  wttSnapshotTopicId,
 } from '../../../../../lib/discovery/douyin-snapshot'
 import { evidencePilotTopicId } from '../../../../../lib/discovery/topic-evidence-summary'
 import {
@@ -44,6 +45,7 @@ import {
   saveKnowledgeCard,
 } from '../../../../../lib/supabase/knowledge-cards'
 import { prepareSavedEvidenceSummary } from '../../../../../lib/supabase/topic-evidence-summaries'
+import { prepareSavedKnowledgeCard } from '../../../../../lib/supabase/topic-knowledge-cards'
 import { bayernBriefingSources } from '../../../../featured-topic'
 
 const preparing = new Map<string, ReturnType<typeof prepareBriefing>>()
@@ -262,8 +264,12 @@ export async function POST(
   { params }: { params: Promise<{ topicId: string; action: string }> },
 ) {
   const { topicId, action } = await params
-  if (action === 'evidence-summary') {
-    if (topicId !== evidencePilotTopicId)
+  if (action === 'evidence-summary' || action === 'knowledge-card') {
+    const isKnowledgeAction = action === 'knowledge-card'
+    if (
+      topicId !==
+      (isKnowledgeAction ? wttSnapshotTopicId : evidencePilotTopicId)
+    )
       return new Response(null, { status: 404 })
     const secret = process.env.SUPABASE_SECRET_KEY?.trim()
     if (!secret || !hasBaiduPrewarmToken(request, secret))
@@ -272,19 +278,19 @@ export async function POST(
     if (!key) return new Response(null, { status: 503 })
     try {
       const [topic, saved] = await Promise.all([
-        readBaiduTopic(topicId),
+        isKnowledgeAction
+          ? readDouyinSnapshotTopic(topicId)
+          : readBaiduTopic(topicId),
         readKnowledgeCard(topicId),
       ])
       if (!topic || !saved) return new Response(null, { status: 404 })
-      const result = await prepareSavedEvidenceSummary(
-        topicId,
-        topic,
-        saved,
-        key,
-      )
-      return result.state === 'ready'
-        ? Response.json({ available: !!result.value.evidenceSummary })
-        : pendingStage(result.state)
+      const result = isKnowledgeAction
+        ? await prepareSavedKnowledgeCard(topicId, topic.title, saved, key)
+        : await prepareSavedEvidenceSummary(topicId, topic, saved, key)
+      if (result.state !== 'ready') return pendingStage(result.state)
+      const available =
+        'knowledgeCard' in result.value || !!result.value.evidenceSummary
+      return Response.json({ available })
     } catch (error) {
       return briefingError(error)
     }

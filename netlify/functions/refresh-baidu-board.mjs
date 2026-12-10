@@ -15,7 +15,7 @@ export default async function refreshBaiduBoard(_request, context) {
   await Promise.all([
     refreshBaidu(url, secret),
     queuePrewarm(url, secret, { board: 'douyin' }),
-    queuePrewarm(url, secret, { board: 'evidence' }),
+    queuePrewarm(url, secret, { board: 'detail' }),
   ])
   return new Response(null, { status: 204 })
 }

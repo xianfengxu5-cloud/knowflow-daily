@@ -4,7 +4,10 @@ import {
   baiduPrewarmToken,
   hasBaiduPrewarmToken,
 } from '../../lib/discovery/baidu-refresh-auth.mjs'
-import { douyinTopics } from '../../lib/discovery/douyin-snapshot.ts'
+import {
+  douyinTopics,
+  wttSnapshotTopicId,
+} from '../../lib/discovery/douyin-snapshot.ts'
 import { evidencePilotTopicId } from '../../lib/discovery/topic-evidence-summary.ts'
 
 export const config = { background: true, method: 'POST' }
@@ -84,16 +87,17 @@ export default async function prewarmBaiduBriefings(request, context) {
     await prepareDouyinSnapshot(origin, dbUrl, secret)
     return
   }
-  if (input?.board === 'evidence') {
-    const result = await runStep(
-      origin,
-      { 'x-knowflow-prewarm': baiduPrewarmToken(secret) },
-      evidencePilotTopicId,
-      'evidence-summary',
-      undefined,
-      AbortSignal.timeout(50_000),
-    )
-    console.log('Evidence summary pilot checked', result.available)
+  if (input?.board === 'detail') {
+    const headers = { 'x-knowflow-prewarm': baiduPrewarmToken(secret) }
+    await Promise.all([
+      checkDetailPreview(
+        origin,
+        headers,
+        evidencePilotTopicId,
+        'evidence-summary',
+      ),
+      checkDetailPreview(origin, headers, wttSnapshotTopicId, 'knowledge-card'),
+    ])
     return
   }
   const capturedAt = input?.capturedAt
@@ -104,6 +108,18 @@ export default async function prewarmBaiduBriefings(request, context) {
     return
 
   await prepareBaiduEdition(origin, dbUrl, secret, capturedAt)
+}
+
+async function checkDetailPreview(origin, headers, topicId, action) {
+  const result = await runStep(
+    origin,
+    headers,
+    topicId,
+    action,
+    undefined,
+    AbortSignal.timeout(50_000),
+  )
+  console.log('Detail enrichment checked', topicId, action, result.available)
 }
 
 async function prepareDouyinSnapshot(origin, dbUrl, secret) {
