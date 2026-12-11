@@ -43,7 +43,7 @@ const outcomePoints: Record<MatchOutcome, number> = {
   loss: 0,
 }
 
-function UclPointsLab() {
+export function UclPointsLab() {
   const basePoints = 8
   const referenceLine = 16
   const [round7, setRound7] = useState<MatchOutcome>('win')
@@ -60,7 +60,7 @@ function UclPointsLab() {
   }
 
   return (
-    <section className="lab-card" aria-labelledby="lab-title-ucl">
+    <section className="lab-card" id="ucl-lab" aria-labelledby="lab-title-ucl">
       <div className="lab-header">
         <span className="lab-badge">🧪 KnowFlow · 互动知识实验室</span>
         <span className="lab-tag">体育规则推演</span>
@@ -278,7 +278,7 @@ export function PhoneCostLab() {
   )
 }
 
-function PowerbankSafetyLab() {
+export function PowerbankSafetyLab() {
   const [capacity, setCapacity] = useState(20000)
   const [voltage, setVoltage] = useState(3.7)
   const [has3C, setHas3C] = useState(true)

@@ -14,11 +14,13 @@ export default function LabsPage() {
         返回昨日一手日刊
       </Link>
       <div className="home-intro">
-        <p className="home-edition-badge">🧪 趣味 × 严谨 · 零基础互动实验室</p>
+        <p className="home-edition-badge">
+          🧪 趣味 × 严谨 · 7 大零基础互动实验室
+        </p>
         <h1>动手调参数，30 秒看懂底层规律</h1>
         <p className="home-lead">
-          不用背枯燥公式——亲手试一试 AI 是怎么把你的话切成 Token
-          的，或者算一算通胀和复利怎么悄悄改变你的钱包。
+          不用背枯燥公式——亲手试一试 AI Token
+          切分、真实时薪计算、复利与通胀、央行降息省钱、手机内存涨价、民航充电宝安全与欧冠积分推演。
         </p>
       </div>
       <InteractiveLabsSuite />

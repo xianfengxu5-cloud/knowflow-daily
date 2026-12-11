@@ -398,7 +398,7 @@ export default async function Home({
               <h2 id="labs-strip-heading">不止阅读，亲手调参数看懂运行机制</h2>
             </div>
             <Link className="labs-strip-more" href="/labs">
-              进入全部互动实验室 →
+              进入全部 7 个互动实验室 →
             </Link>
           </div>
           <div className="labs-strip-grid">
