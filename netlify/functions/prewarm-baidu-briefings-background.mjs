@@ -9,6 +9,7 @@ import {
   douyinTopics,
   wttSnapshotTopicId,
 } from '../../lib/discovery/douyin-snapshot.ts'
+import { runFeaturedTrial } from '../../lib/discovery/featured-trial.mjs'
 import { evidencePilotTopicId } from '../../lib/discovery/topic-evidence-summary.ts'
 
 export const config = { background: true, method: 'POST' }
@@ -82,6 +83,15 @@ export default async function prewarmBaiduBriefings(request, context) {
   )
     return
   const input = await request.json().catch(() => null)
+  if (input?.board === 'featured-trial') {
+    const key = process.env.DEEPSEEK_API_KEY?.trim()
+    if (!key) throw new Error('缺少精选试选的 DeepSeek 配置。')
+    const admin = createClient(dbUrl, secret, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    })
+    console.log(JSON.stringify(await runFeaturedTrial(admin, key)))
+    return
+  }
   const origin = new URL(context.site.url)
   origin.protocol = 'https:'
   if (input?.board === 'douyin') {
@@ -146,21 +156,21 @@ async function prepareExternalBoards(origin, dbUrl, secret) {
   const refreshUrl = new URL('/api/external-boards/refresh', origin)
   const response = await fetch(refreshUrl, {
     method: 'POST',
-    headers: { 'x-knowflow-refresh': baiduRefreshToken(secret) },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-knowflow-refresh': baiduRefreshToken(secret),
+    },
+    body: JSON.stringify({ action: 'stage' }),
     redirect: 'error',
-    signal: AbortSignal.timeout(25_000),
+    signal: AbortSignal.timeout(45_000),
   })
   if (!response.ok) {
     throw new Error(
-      `External board refresh failed with HTTP ${response.status}`,
+      `Daily edition stage failed with HTTP ${response.status}`,
     )
   }
-  const { topicIds = [] } = await response.json()
-  // 分级预热：外部平台只自动预热「AI 前沿热讯」（量子位 + 掘金），B站与 IT之家改为按需生成并永久缓存
-  const priorityIds = topicIds.filter(
-    (id) => id.startsWith('qbit-') || id.startsWith('juejin-'),
-  )
-  if (!priorityIds.length) return
+  const { topicIds = [], edition } = await response.json()
+  if (!topicIds.length || !edition) return
 
   const admin = createClient(dbUrl, secret, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -168,16 +178,33 @@ async function prepareExternalBoards(origin, dbUrl, secret) {
   const { data, error } = await admin
     .from('knowledge_cards')
     .select('topic_id')
-    .in('topic_id', priorityIds)
+    .in('topic_id', topicIds)
     .not('card->reading', 'is', null)
-  if (error) throw new Error('Could not check saved external briefings')
+  if (error) throw new Error('Could not check saved daily edition briefings')
   const saved = new Set(data.map(({ topic_id }) => topic_id))
-  const missing = priorityIds.filter((id) => !saved.has(id))
-  console.log('External boards prewarm (AI priority only)', {
-    total: priorityIds.length,
+  const missing = topicIds.filter((id) => !saved.has(id))
+  console.log('Daily edition full prewarm started', {
+    editionDate: edition.editionDate,
+    total: topicIds.length,
     missing: missing.length,
   })
   if (missing.length) await prepareTopics(origin, secret, missing)
+
+  // 全量预热完成后，原子发布新一期整期昨日日刊
+  const publishRes = await fetch(refreshUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-knowflow-refresh': baiduRefreshToken(secret),
+    },
+    body: JSON.stringify({ action: 'publish', edition }),
+    redirect: 'error',
+    signal: AbortSignal.timeout(15_000),
+  })
+  console.log('Daily edition published', {
+    editionDate: edition.editionDate,
+    ok: publishRes.ok,
+  })
 }
 
 export async function prepareBaiduEdition(origin, dbUrl, secret, capturedAt) {

@@ -20,22 +20,29 @@ export default async function ExplorePage() {
       .abortSignal(AbortSignal.timeout(5_000)),
     supabase
       .from('hot_topics')
-      .select('id, title')
+      .select('id, title, candidate')
       .limit(300)
       .abortSignal(AbortSignal.timeout(5_000)),
   ])
 
   const titles = new Map(
-    (topicsRes.data ?? []).map((row) => [
-      row.id as string,
-      (row.title as string) ?? '',
-    ]),
+    (topicsRes.data ?? []).map((row) => {
+      const candidate = (row.candidate ?? {}) as { zhTitle?: string }
+      const zh = candidate.zhTitle?.trim()
+      const raw = ((row.title as string) ?? '').trim()
+      return [row.id as string, zh || raw]
+    }),
   )
 
   const nodes: GraphTopicNode[] = []
   for (const row of cardsRes.data ?? []) {
     const topicId = row.topic_id as string
-    if (topicId.startsWith('bili-')) continue
+    if (
+      topicId.startsWith('bili-') ||
+      topicId.startsWith('sec-') ||
+      topicId === 'edition-global-latest'
+    )
+      continue
     const card = row.card as KnowledgeCard | null
     const title =
       titles.get(topicId)?.trim() || card?.reading?.question?.trim() || ''
@@ -49,10 +56,11 @@ export default async function ExplorePage() {
       card.headlines?.claim?.trim() ||
       card.headlines?.qualification?.trim() ||
       title.slice(0, 14)
-    const domain =
-      topicId.startsWith('juejin-') || topicId.startsWith('qbit-')
-        ? '科技与AI'
-        : classifyTopicDomain(title, `${concept} ${summary ?? ''}`)
+    const domain = classifyTopicDomain(
+      title,
+      `${concept} ${summary ?? ''}`,
+      topicId,
+    )
 
     nodes.push({
       topicId,
@@ -67,7 +75,7 @@ export default async function ExplorePage() {
   return (
     <main className="shell home">
       <Link className="back-link" href="/">
-        返回昨日热点日刊
+        返回全球风向首页
       </Link>
       <div className="home-intro">
         <p className="home-edition-badge">从热点到常识 · 交互式图谱</p>

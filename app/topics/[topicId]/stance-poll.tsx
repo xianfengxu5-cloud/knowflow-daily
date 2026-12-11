@@ -39,29 +39,29 @@ function buildPoll(
       baseRight: 54,
     }
   }
-  if (domain === '科技与AI') {
+  if (domain === 'AI·学术一手' || domain === '科技·产品风向') {
     return {
-      question: '看完这项 AI / 科技动态，你觉得它会怎样影响你的日常？',
-      leftLabel: '会明显改变工作学习方式，值得马上学',
-      rightLabel: '还在早期炒概念阶段，先观望一阵',
+      question: '看完这条全球前沿信号，你觉得它离真正落地还有多远？',
+      leftLabel: '已具备落地价值，值得立刻研究跟进',
+      rightLabel: '还在早期探索阶段，先放观察清单',
       baseLeft: 89,
       baseRight: 57,
     }
   }
-  if (domain === '财经与职场') {
+  if (domain === '官方·财经数据') {
     return {
-      question: '从普通学生和职场人视角看，这件事给你的信号更偏哪一边？',
-      leftLabel: '是值得警惕的风险/成本压力',
-      rightLabel: '背后藏着新的机会或行业拐点',
+      question: '从宏观与个人决策视角看，这份官方数据给你的信号偏哪边？',
+      leftLabel: '提示风险或成本压力，需要更谨慎',
+      rightLabel: '藏着结构性机会或行业拐点',
       baseLeft: 76,
       baseRight: 62,
     }
   }
-  if (domain === '体育') {
+  if (domain === '趋势·深挖工具') {
     return {
-      question: '看懂赛制规则后，你觉得这类新赛制改得怎么样？',
-      leftLabel: '悬念更足、强强对话更多，更好看',
-      rightLabel: '赛程太密集，对球员和新手不够友好',
+      question: '结合趋势热度与深挖视角，你觉得这波关注是真需求还是短期噪音？',
+      leftLabel: '长期真趋势，值得顺藤摸瓜继续挖',
+      rightLabel: '短期情绪脉冲，看懂逻辑即可',
       baseLeft: 84,
       baseRight: 61,
     }

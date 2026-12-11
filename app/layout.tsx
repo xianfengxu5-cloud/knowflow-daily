@@ -4,9 +4,9 @@ import './globals.css'
 import { HeaderNav } from './header-nav'
 
 export const metadata = {
-  title: 'KnowFlow · AI 互动知识探索日刊',
+  title: '轻知 KnowFlow · 好玩又严谨的早八日刊',
   description:
-    '每日早八更新昨日全网热点沉淀版，通过互动模拟、好奇心追问与知识挑战，从一条热搜读懂一个知识点。',
+    '把全球前沿科技、宏观数据与科学冷知识，变成每天早八 2 分钟就能读懂、听懂、玩懂的趣味日刊。',
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -17,9 +17,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <div className="shell site-header-inner">
             <div className="site-brand">
               <Link className="wordmark" href="/">
-                KnowFlow
+                轻知 KnowFlow
               </Link>
-              <span className="wordmark-sub">昨日热点日刊</span>
+              <span className="wordmark-sub">好玩又严谨的早八日刊</span>
             </div>
             <HeaderNav />
           </div>

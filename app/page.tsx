@@ -1,23 +1,34 @@
 import Link from 'next/link'
-import { classifyTopicDomain } from '../lib/discovery/categories'
-import { douyinSnapshot, douyinTopics } from '../lib/discovery/douyin-snapshot'
 import {
-  juejinAiBoardUrl,
-  qbitaiBoardUrl,
-  readAiFrontierBoard,
-  readBilibiliBoard,
-  readIthomeBoard,
-} from '../lib/discovery/external-boards'
-import { readBaiduBoardSnapshot } from '../lib/supabase/baidu-topics'
+  needsChineseTranslation,
+  type SignalTranslation,
+  translateSignalBatch,
+} from '../lib/deepseek/translate-signals'
+import {
+  type GlobalSignalItem,
+  readAllGlobalSignalModules,
+} from '../lib/discovery/global-signals'
+import {
+  SIGNAL_MODULES,
+  type SignalModuleId,
+} from '../lib/discovery/signal-modules'
+import {
+  buildPublishedItem,
+  type PublishedSignalItem,
+  readPublishedDailyEdition,
+} from '../lib/supabase/daily-edition'
 import { listDiscoveredTopics } from '../lib/supabase/discovered-topics'
-import { saveExternalBoardTopics } from '../lib/supabase/external-topics'
+import {
+  readSavedExternalTranslations,
+  saveExternalBoardTopics,
+} from '../lib/supabase/external-topics'
 import { readTopicPreviews } from '../lib/supabase/knowledge-cards'
 import { BoardTabs } from './board-tabs'
 import { featuredTopic } from './featured-topic'
+import { FlashcardDeck } from './flashcard-deck'
 import { HomeExplorer } from './home-explorer'
+import { SignalBoard } from './signal-board'
 import { SpeechPlayer } from './speech-player'
-import { TrendList } from './trend-list'
-import { TrendingBoard } from './trending-board'
 import { FrontpageCoverArt, LabMiniChart } from './visual-covers'
 
 async function CategoryPage({ category }: { category: '体育' | '科技' }) {
@@ -28,8 +39,8 @@ async function CategoryPage({ category }: { category: '体育' | '科技' }) {
 
   return (
     <main className="shell home">
-      <Link className="back-link" href="/#featured-stories">
-        返回精选解读
+      <Link className="back-link" href="/#boards">
+        返回首页
       </Link>
       <h1>{category}解读</h1>
       <div className="home-edition">
@@ -50,10 +61,7 @@ async function CategoryPage({ category }: { category: '体育' | '科技' }) {
           </article>
         ))}
         {discovered === null && (
-          <p className="home-status">部分热点暂时加载失败，请刷新重试。</p>
-        )}
-        {category === '科技' && stories?.length === 0 && (
-          <p className="home-status">这个分类暂时没有精选内容。</p>
+          <p className="home-status">部分内容暂时加载失败，请刷新重试。</p>
         )}
       </div>
     </main>
@@ -80,332 +88,239 @@ export default async function Home({
   if (category === 'sports' || category === 'tech') {
     return <CategoryPage category={category === 'sports' ? '体育' : '科技'} />
   }
-  const [baiduBoard, douyinPreviews, aiBoard, bilibiliBoard, ithomeBoard] =
-    await Promise.all([
-      readBaiduBoardSnapshot().catch(() => undefined),
-      readTopicPreviews(douyinTopics.map(({ topicId }) => topicId)).catch(
-        () => null,
-      ),
-      readAiFrontierBoard(),
-      readBilibiliBoard(),
-      readIthomeBoard(),
-    ])
-  const externalItems = [
-    ...aiBoard.items,
-    ...bilibiliBoard.items,
-    ...ithomeBoard.items,
-  ]
-  const [externalPreviews] = await Promise.all([
-    externalItems.length > 0
-      ? readTopicPreviews(externalItems.map(({ topicId }) => topicId)).catch(
-          () => null,
-        )
-      : Promise.resolve(null),
-    externalItems.length > 0
-      ? saveExternalBoardTopics(externalItems).catch(() => undefined)
-      : Promise.resolve(undefined),
-  ])
-  const aiTrends = aiBoard.items.map((item) => {
-    const preview = externalPreviews?.get(item.topicId)
-    return {
-      ...item,
-      summary: preview?.summary ?? item.summary,
-      sourceCount: preview?.sourceCount,
-    }
-  })
-  const bilibiliTrends = bilibiliBoard.items.map((item) => {
-    const preview = externalPreviews?.get(item.topicId)
-    return {
-      ...item,
-      summary: preview?.summary ?? item.summary,
-      sourceCount: preview?.sourceCount,
-    }
-  })
-  const ithomeTrends = ithomeBoard.items.map((item) => {
-    const preview = externalPreviews?.get(item.topicId)
-    return {
-      ...item,
-      summary: preview?.summary ?? item.summary,
-      sourceCount: preview?.sourceCount,
-    }
-  })
-  const douyinReady = douyinPreviews?.size === douyinTopics.length
-  const douyinTrends = douyinTopics.map((topic) => ({
-    ...topic,
-    ...douyinPreviews?.get(topic.topicId),
-  }))
 
-  const editionDate = formatYesterdayEdition()
+  // 优先直接读取 Supabase 已全量预热发布的「昨日一手日刊」，实现整期秒开、零现场等待
+  const published = await readPublishedDailyEdition()
 
-  // 全自动头版选题：不写死示例，每天按「信源核对数 + 剔除泛娱乐八卦 + 跨平台互补」自动挑出 3 篇
-  const aiSorted = [...aiTrends].sort(
-    (a, b) => (b.sourceCount ?? 0) - (a.sourceCount ?? 0) || a.rank - b.rank,
-  )
-  const baiduSubstantive = (baiduBoard?.trends ?? [])
-    .map((trend) => ({
-      ...trend,
-      domain: classifyTopicDomain(trend.title, trend.summary),
-    }))
-    .filter((trend) => trend.domain !== '文娱生活')
-    .sort(
-      (a, b) => (b.sourceCount ?? 0) - (a.sourceCount ?? 0) || a.rank - b.rank,
+  let editionDate = published?.editionDate ?? formatYesterdayEdition()
+  let rawModules: Record<SignalModuleId, PublishedSignalItem[]>
+
+  if (published && Array.isArray(published.modules['fun-commonsense'])) {
+    rawModules = published.modules
+  } else {
+    const liveModules = await readAllGlobalSignalModules()
+    const allLive: GlobalSignalItem[] = [
+      ...liveModules['tech-product'].items,
+      ...liveModules['ai-research'].items,
+      ...liveModules['official-finance'].items,
+      ...liveModules['trend-deepdive'].items,
+      ...liveModules['fun-commonsense'].items,
+    ]
+    const allIds = allLive.map(({ topicId }) => topicId)
+    const savedTranslations =
+      allIds.length > 0
+        ? await readSavedExternalTranslations(allIds).catch(
+            () => new Map<string, SignalTranslation>(),
+          )
+        : new Map<string, SignalTranslation>()
+
+    const missingToTranslate = allLive.filter(
+      (item) =>
+        item.region === 'global' &&
+        !savedTranslations.has(item.topicId) &&
+        needsChineseTranslation(item.title, item.summary ?? ''),
     )
+    const freshTranslations =
+      missingToTranslate.length > 0
+        ? await translateSignalBatch(missingToTranslate)
+        : new Map<string, SignalTranslation>()
+    const allTranslations = new Map<string, SignalTranslation>([
+      ...savedTranslations,
+      ...freshTranslations,
+    ])
+    if (allLive.length > 0) {
+      await saveExternalBoardTopics(allLive, allTranslations).catch(
+        () => undefined,
+      )
+    }
 
-  const leadItem = aiSorted[0] ?? baiduSubstantive[0]
-  const pickedIds = new Set(leadItem ? [leadItem.topicId] : [])
+    editionDate = formatYesterdayEdition()
+    rawModules = {
+      'tech-product': liveModules['tech-product'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
+      'ai-research': liveModules['ai-research'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
+      'official-finance': liveModules['official-finance'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
+      'trend-deepdive': liveModules['trend-deepdive'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
+      'fun-commonsense': liveModules['fun-commonsense'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
+    }
+  }
+
+  const allTopicIds = [
+    ...rawModules['tech-product'],
+    ...rawModules['ai-research'],
+    ...rawModules['official-finance'],
+    ...rawModules['trend-deepdive'],
+    ...(rawModules['fun-commonsense'] ?? []),
+  ].map(({ topicId }) => topicId)
+
+  const previews =
+    allTopicIds.length > 0
+      ? await readTopicPreviews(allTopicIds).catch(() => null)
+      : null
+
+  const enrich = (items: PublishedSignalItem[]) =>
+    items.map((item) => {
+      const preview = previews?.get(item.topicId)
+      return {
+        ...item,
+        summary: preview?.summary ?? item.summary,
+        sourceCount: preview?.sourceCount,
+      }
+    })
+
+  const techItems = enrich(rawModules['tech-product'])
+  const aiItems = enrich(rawModules['ai-research'])
+  const financeItems = enrich(rawModules['official-finance'])
+  const trendItems = enrich(rawModules['trend-deepdive'])
+  const funItems = enrich(rawModules['fun-commonsense'] ?? [])
+
+  const itemsByModule = {
+    'tech-product': techItems,
+    'ai-research': aiItems,
+    'official-finance': financeItems,
+    'trend-deepdive': trendItems,
+    'fun-commonsense': funItems,
+  }
+
+  const totalCount =
+    techItems.length +
+    aiItems.length +
+    financeItems.length +
+    trendItems.length +
+    funItems.length
+
+  // 1+2 全自动头版：优先挑已完整预热的高价值国内外一手信号
+  const pickBest = (list: ReturnType<typeof enrich>) =>
+    [...list].sort((a, b) => {
+      const scoreA =
+        (a.sourceCount ?? 0) * 10 +
+        (a.region === 'cn' || a.originalTitle ? 5 : 0)
+      const scoreB =
+        (b.sourceCount ?? 0) * 10 +
+        (b.region === 'cn' || b.originalTitle ? 5 : 0)
+      return scoreB - scoreA || a.rank - b.rank
+    })[0]
+
+  const leadItem =
+    pickBest(aiItems) ?? pickBest(techItems) ?? pickBest(financeItems)
+  const sideA =
+    (leadItem?.moduleId === 'tech-product'
+      ? pickBest(aiItems)
+      : pickBest(techItems)) ?? techItems[1]
+  const sideB = pickBest(financeItems) ?? pickBest(trendItems)
 
   const leadStory = leadItem
     ? {
         topicId: leadItem.topicId,
-        badge: aiSorted[0]
-          ? `头版头条 · ${aiSorted[0].platform === 'qbitai' ? '量子位 AI' : '掘金 AI'}`
-          : '头版头条 · 百度热搜',
+        badge: `头版头条 · ${leadItem.sourceName}`,
         title: leadItem.title,
         summary:
           leadItem.summary ??
-          '围绕核心问题梳理来龙去脉、背景概念与多源原文核对。',
+          '来自顶级一手信源的前沿信号，点开即可直接阅读 AI 中文深度拆解。',
         sourceCount: leadItem.sourceCount,
       }
     : null
 
-  const baiduPick = baiduSubstantive.find((t) => !pickedIds.has(t.topicId))
-  if (baiduPick) pickedIds.add(baiduPick.topicId)
+  const sideStories = [sideA, sideB]
+    .filter((item): item is NonNullable<typeof item> =>
+      Boolean(item && item.topicId !== leadItem?.topicId),
+    )
+    .map((item) => ({
+      topicId: item.topicId,
+      badge: `风向精选 · ${item.sourceName}`,
+      title: item.title,
+      summary: item.summary ?? '点开即读通俗中文拆解、背景机制与一手原件核对。',
+      sourceCount: item.sourceCount,
+    }))
 
-  const secondAiPick =
-    aiSorted.find(
-      (t) =>
-        !pickedIds.has(t.topicId) &&
-        (!aiSorted[0] || t.platform !== aiSorted[0].platform),
-    ) ?? aiSorted.find((t) => !pickedIds.has(t.topicId))
-  if (secondAiPick) pickedIds.add(secondAiPick.topicId)
+  const boardTabs = SIGNAL_MODULES.map((mod) => {
+    const list = itemsByModule[mod.id]
+    return {
+      id: mod.id,
+      icon: mod.icon,
+      label: mod.label,
+      count: list.length,
+      panel: (
+        <section
+          className={`trending-board trending-board-${mod.id}`}
+          id={mod.id}
+          aria-labelledby={`${mod.id}-heading`}
+        >
+          <div className="trending-header">
+            <div className="home-intro">
+              <h2 id={`${mod.id}-heading`}>
+                {mod.icon} {mod.label}
+              </h2>
+              <p className="trending-status">{mod.description}</p>
+            </div>
+          </div>
 
-  const sideStories = [
-    ...(baiduPick
-      ? [
-          {
-            topicId: baiduPick.topicId,
-            badge: `今日焦点 · ${baiduPick.domain}`,
-            title: baiduPick.title,
-            summary:
-              baiduPick.summary ?? '点击查看完整事件来龙去脉与原文核对。',
-            sourceCount: baiduPick.sourceCount,
-          },
-        ]
-      : []),
-    ...(secondAiPick
-      ? [
-          {
-            topicId: secondAiPick.topicId,
-            badge: `AI 精选 · ${secondAiPick.platform === 'qbitai' ? '量子位' : '掘金'}`,
-            title: secondAiPick.title,
-            summary:
-              secondAiPick.summary ??
-              '围绕核心问题讲清最新 AI 进展与背后的关键机制。',
-            sourceCount: secondAiPick.sourceCount,
-          },
-        ]
-      : []),
+          <SignalBoard
+            items={list}
+            cnSourcesLabel={mod.cnSourcesLabel}
+            globalSourcesLabel={mod.globalSourcesLabel}
+          />
+        </section>
+      ),
+    }
+  })
+
+  const briefingSpeechText = [
+    `欢迎收听轻知 KnowFlow 早八日刊，${editionDate}期。`,
+    leadStory ? `本期头版头条来自${leadStory.badge}：${leadStory.title}。` : '',
+    ...sideStories.map(
+      (story, idx) => `焦点第 ${idx + 2} 条，${story.badge}：${story.title}。`,
+    ),
+    `本期五大板块共 ${totalCount} 篇精选已全部就绪，点击任意条目即可轻松看懂。`,
   ]
-
-  const boardTabs = [
-    {
-      id: 'ai-frontier' as const,
-      label: 'AI 前沿',
-      count: aiTrends.length,
-      panel: (
-        <section
-          className="trending-board trending-board-ai"
-          id="ai-frontier"
-          aria-labelledby="ai-frontier-heading"
-        >
-          <div className="trending-header">
-            <div className="home-intro">
-              <h2 id="ai-frontier-heading">AI 前沿</h2>
-              <p className="trending-status">
-                聚合 量子位 + 掘金 AI 热门 · 每日一期提前核对解读
-              </p>
-            </div>
-            <div className="trending-source-group">
-              <a
-                className="trending-source"
-                href={qbitaiBoardUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                量子位 ↗
-              </a>
-              <a
-                className="trending-source"
-                href={juejinAiBoardUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                掘金 AI ↗
-              </a>
-            </div>
-          </div>
-          {aiTrends.length > 0 ? (
-            <TrendList trends={aiTrends} linkLabel="阅读 AI 解读" />
-          ) : (
-            <p className="home-status">
-              暂时无法读取 AI 前沿热讯，请稍后刷新重试。
-            </p>
-          )}
-        </section>
-      ),
-    },
-    {
-      id: 'baidu' as const,
-      label: '百度热搜',
-      count: baiduBoard?.trends.length ?? 0,
-      panel: <TrendingBoard initialBoard={baiduBoard} />,
-    },
-    {
-      id: 'douyin' as const,
-      label: '抖音热榜',
-      count: douyinReady ? douyinTrends.length : 0,
-      panel: (
-        <section
-          className="trending-board"
-          id="douyin"
-          aria-labelledby="douyin-heading"
-        >
-          <div className="trending-header">
-            <div className="home-intro">
-              <h2 id="douyin-heading">抖音热榜（归档快照）</h2>
-              <p className="trending-status">
-                12 月 9 日 22:05 归档专题 · 10 篇完整核对（日更接入规划中）
-              </p>
-            </div>
-            <a className="trending-source" href={douyinSnapshot.source}>
-              查看快照来源 ↗
-            </a>
-          </div>
-          {douyinReady ? (
-            <TrendList trends={douyinTrends} linkLabel="阅读解读" />
-          ) : (
-            <p className="home-status">
-              {douyinPreviews
-                ? '本期解读整理完成后会在这里发布。'
-                : '暂时无法读取本期解读，请稍后再打开。'}
-            </p>
-          )}
-        </section>
-      ),
-    },
-    {
-      id: 'bilibili' as const,
-      label: 'B站热门',
-      count: bilibiliTrends.length,
-      panel: (
-        <section
-          className="trending-board"
-          id="bilibili"
-          aria-labelledby="bilibili-heading"
-        >
-          <div className="trending-header">
-            <div className="home-intro">
-              <h2 id="bilibili-heading">B站热门</h2>
-              <p className="trending-status">
-                站内直接观看原视频与简介 · 精选年轻人正在看的热门视频
-              </p>
-            </div>
-            <a
-              className="trending-source"
-              href={bilibiliBoard.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              B站原榜 ↗
-            </a>
-          </div>
-          {bilibiliTrends.length > 0 ? (
-            <TrendList trends={bilibiliTrends} linkLabel="站内观看原片" />
-          ) : (
-            <p className="home-status">
-              暂时无法读取 B站全站热门，请稍后刷新重试。
-            </p>
-          )}
-        </section>
-      ),
-    },
-    {
-      id: 'ithome' as const,
-      label: '科技快讯',
-      count: ithomeTrends.length,
-      panel: (
-        <section
-          className="trending-board"
-          id="ithome"
-          aria-labelledby="ithome-heading"
-        >
-          <div className="trending-header">
-            <div className="home-intro">
-              <h2 id="ithome-heading">科技快讯</h2>
-              <p className="trending-status">
-                来自 IT之家 · 聚焦 AI、数码、芯片、互联网与行业动态
-              </p>
-            </div>
-            <a
-              className="trending-source"
-              href={ithomeBoard.sourceUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              IT之家官网 ↗
-            </a>
-          </div>
-          {ithomeTrends.length > 0 ? (
-            <TrendList trends={ithomeTrends} linkLabel="阅读站内解读" />
-          ) : (
-            <p className="home-status">
-              暂时无法读取 IT之家科技快讯，请稍后刷新重试。
-            </p>
-          )}
-        </section>
-      ),
-    },
-  ]
+    .filter(Boolean)
+    .join(' ')
 
   return (
     <main className="shell home">
       <div className="home-intro">
         <div className="home-edition-row">
           <p className="home-edition-badge">
-            每日早八更新 · {editionDate} 热点期号
+            每日早八更新 · {editionDate} 期 · 本期精选 {totalCount} 篇
           </p>
           <Link className="home-archive-link" href="/archive">
-            📅 翻阅往期日刊 →
+            📅 翻阅往期归档 →
           </Link>
         </div>
-        <h1>昨日热点日刊</h1>
-        <p className="home-tagline">
-          让信息飞一天，只给你沉淀核对过、有背景知识的昨日重要热点。
+        <h1>硬核世界，轻松看懂</h1>
+        <p className="home-lead">
+          把全球前沿科技、宏观数据与科学冷知识，变成每天早八 2
+          分钟就能读懂、听懂、玩懂的趣味日刊。
         </p>
+        <div className="home-audio-row">
+          <SpeechPlayer
+            label="1 分钟听本期头版速览"
+            text={briefingSpeechText}
+          />
+          <span className="home-audio-hint">
+            支持真人音色/语调/语速自由切换
+          </span>
+        </div>
       </div>
+
       <HomeExplorer>
         {leadStory && (
-          <section
-            className="frontpage"
-            id="featured-stories"
-            aria-labelledby="frontpage-heading"
-          >
-            <div className="frontpage-header">
-              <div>
-                <h2 id="frontpage-heading">本期头版 · 必读 3 件事</h2>
-                <span className="frontpage-hint">3 分钟抓住昨日重点</span>
-              </div>
-              <SpeechPlayer
-                label="听今日头版晨报"
-                text={[
-                  `欢迎收听 KnowFlow 昨日热点日刊，${editionDate} 期。今天最值得读懂的三件事。`,
-                  `第一件：${leadStory.title}。${leadStory.summary}`,
-                  ...sideStories.map(
-                    (story, idx) =>
-                      `第${idx === 0 ? '二' : '三'}件：${story.title}。${story.summary}`,
-                  ),
-                ].join(' ')}
-              />
+          <section className="frontpage" aria-labelledby="frontpage-heading">
+            <div className="frontpage-head">
+              <h2 id="frontpage-heading">本期头版 · 3 条高信号精选</h2>
+              <p>
+                从科技产品、AI 学术、官方财经三大板块自动挑出昨日最值得读的 3
+                条一手动态
+              </p>
             </div>
             <div className="frontpage-grid">
               <Link
@@ -413,102 +328,111 @@ export default async function Home({
                 href={`/topics/${leadStory.topicId}`}
                 prefetch={false}
               >
-                <div className="frontpage-lead-meta">
-                  <span className="frontpage-lead-badge">
-                    {leadStory.badge}
+                <div className="frontpage-lead-top">
+                  <span className="frontpage-badge">{leadStory.badge}</span>
+                  <span className="frontpage-source-pill">
+                    {leadStory.sourceCount
+                      ? `已核对 ${leadStory.sourceCount} 篇信源`
+                      : '昨日一手精选'}
                   </span>
-                  {leadStory.sourceCount ? (
-                    <span className="frontpage-lead-sources">
-                      已核对 {leadStory.sourceCount} 篇报道
-                    </span>
-                  ) : null}
                 </div>
-                <h3 className="frontpage-lead-title">{leadStory.title}</h3>
-                <p className="frontpage-lead-summary">{leadStory.summary}</p>
                 <FrontpageCoverArt />
-                <span className="frontpage-lead-cta">阅读完整深度解读 →</span>
+                <h3>{leadStory.title}</h3>
+                <p>{leadStory.summary}</p>
+                <span className="frontpage-cta">直接阅读中文深度拆解 →</span>
               </Link>
-              <div className="frontpage-side-stack">
+
+              <div className="frontpage-side">
                 {sideStories.map((story) => (
                   <Link
                     key={story.topicId}
-                    className="frontpage-side"
+                    className="frontpage-side-card"
                     href={`/topics/${story.topicId}`}
                     prefetch={false}
                   >
-                    <div className="frontpage-side-meta">
+                    <div className="frontpage-side-top">
                       <span className="frontpage-side-badge">
                         {story.badge}
                       </span>
                       {story.sourceCount ? (
-                        <span className="trend-card-sources">
-                          已核对 {story.sourceCount} 篇报道
+                        <span className="frontpage-side-sources">
+                          已核对 {story.sourceCount} 篇
                         </span>
                       ) : null}
                     </div>
-                    <h3 className="frontpage-side-title">{story.title}</h3>
-                    <p className="frontpage-side-summary">{story.summary}</p>
-                    <span className="trend-card-cta">阅读深度解读 →</span>
+                    <h3>{story.title}</h3>
+                    <p>{story.summary}</p>
+                    <span className="frontpage-side-cta">秒开中文拆解 →</span>
                   </Link>
                 ))}
               </div>
             </div>
           </section>
         )}
-        <section
-          className="labs-strip"
-          id="interactive-labs"
-          aria-labelledby="labs-strip-heading"
-        >
-          <div className="frontpage-header">
-            <h2 id="labs-strip-heading">🧪 互动知识实验室 · 亲手试一试</h2>
-            <span className="frontpage-hint">调参数、看结果，不只是看新闻</span>
+
+        <FlashcardDeck />
+
+        <BoardTabs tabs={boardTabs} />
+
+        <section className="labs-strip" aria-labelledby="labs-strip-heading">
+          <div className="labs-strip-head">
+            <div>
+              <span className="labs-strip-eyebrow">
+                KnowFlow 趣味互动实验室
+              </span>
+              <h2 id="labs-strip-heading">不止阅读，亲手调参数看懂运行机制</h2>
+            </div>
+            <Link className="labs-strip-more" href="/labs">
+              进入全部互动实验室 →
+            </Link>
           </div>
           <div className="labs-strip-grid">
-            <Link
-              className="lab-spot-card"
-              href="/topics/baidu-9b8fa1ba8738c830d42a"
-              prefetch={false}
-            >
+            <Link className="lab-spot-card" href="/labs#token-lab">
+              <div
+                className="lab-spot-emoji-banner lab-banner-ai"
+                aria-hidden="true"
+              >
+                <span>🤖</span>
+                <strong>Token 积木切分</strong>
+              </div>
+              <span className="lab-spot-tag">AI 零基础 · 互动体验</span>
+              <h3>AI 眼里你的一句话长啥样？</h3>
+              <p>
+                随便打一句话，实时看大模型如何把它切成彩色 Token
+                积木、算出调用花了几分钱。
+              </p>
+              <span className="lab-spot-cta">去玩 Token 透视镜 →</span>
+            </Link>
+
+            <Link className="lab-spot-card" href="/labs#compound-lab">
+              <div
+                className="lab-spot-emoji-banner lab-banner-finance"
+                aria-hidden="true"
+              >
+                <span>💰</span>
+                <strong>复利 vs 通胀推演</strong>
+              </div>
+              <span className="lab-spot-tag">财经通识 · 钱包模拟器</span>
+              <h3>每月存钱，10 年后差出多少？</h3>
+              <p>
+                拖动每月存钱数与通胀率，亲眼看懂钱放活期怎么悄悄缩水、复利如何滚雪球。
+              </p>
+              <span className="lab-spot-cta">去算我的钱包 →</span>
+            </Link>
+
+            <Link className="lab-spot-card" href="/labs#phone-cost-lab">
               <LabMiniChart kind="phone-cost" />
-              <span className="lab-spot-tag">商业成本模拟</span>
-              <h3>内存涨价 4 倍，手机厂商为什么喊亏？</h3>
-              <p>拖动内存成本倍率与国补滑块，看懂涨价的钱流向了谁。</p>
-              <span className="trend-card-cta">打开模拟器 →</span>
-            </Link>
-            <Link
-              className="lab-spot-card"
-              href="/topics/baidu-0c310bb4812226415085"
-              prefetch={false}
-            >
-              <LabMiniChart kind="powerbank-safety" />
-              <span className="lab-spot-tag">航空安全检测</span>
-              <h3>3 秒算清你的充电宝能不能上飞机</h3>
-              <p>调容量与 3C 标识，秒懂民航 100 Wh 额定能量红线。</p>
-              <span className="trend-card-cta">打开检测器 →</span>
-            </Link>
-            <Link
-              className="lab-spot-card"
-              href="/topics/douyin-2026-12-09-5"
-              prefetch={false}
-            >
-              <LabMiniChart kind="ucl-points" />
-              <span className="lab-spot-tag">体育规则推演</span>
-              <h3>如果你是拜仁主教练，还能拿多少分？</h3>
-              <p>点选后两轮胜平负，亲手推演欧冠 16 分直通参考线。</p>
-              <span className="trend-card-cta">打开推演器 →</span>
+              <span className="lab-spot-tag">商业机制 · 成本模拟器</span>
+              <h3>内存涨价，手机终端会贵多少？</h3>
+              <p>
+                亲手拖动内存涨幅与配置滑块，看懂 AI 算力需求如何传导到消费电子
+                BOM 成本。
+              </p>
+              <span className="lab-spot-cta">去推演成本 →</span>
             </Link>
           </div>
         </section>
-        <BoardTabs tabs={boardTabs} />
       </HomeExplorer>
-      {process.env.NODE_ENV === 'development' && (
-        <footer className="home-footer">
-          <Link href="/discover" prefetch={false}>
-            AI 推荐候选热点
-          </Link>
-        </footer>
-      )}
     </main>
   )
 }

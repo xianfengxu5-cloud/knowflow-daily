@@ -1,6 +1,10 @@
 import Link from 'next/link'
 import type { KnowledgeCard } from '../../lib/deepseek/card'
 import { classifyTopicDomain } from '../../lib/discovery/categories'
+import {
+  GLOBAL_PLATFORM_META,
+  globalPlatformFromTopicId,
+} from '../../lib/discovery/signal-modules'
 import { createClient } from '../../lib/supabase/server'
 import {
   type ArchiveArticle,
@@ -34,8 +38,10 @@ function formatDayLabel(dayKey: string) {
 }
 
 function boardLabelFor(topicId: string) {
-  if (topicId.startsWith('baidu-')) return '百度热搜'
-  if (topicId.startsWith('douyin-')) return '抖音热榜'
+  const gp = globalPlatformFromTopicId(topicId)
+  if (gp) return GLOBAL_PLATFORM_META[gp].name
+  if (topicId.startsWith('baidu-')) return '历史归档'
+  if (topicId.startsWith('douyin-')) return '历史归档'
   if (topicId.startsWith('juejin-')) return '掘金 AI'
   if (topicId.startsWith('qbit-')) return '量子位'
   if (topicId.startsWith('ithome-')) return '科技快讯'
@@ -58,22 +64,29 @@ export default async function ArchivePage({
       .abortSignal(AbortSignal.timeout(5_000)),
     supabase
       .from('hot_topics')
-      .select('id, title')
+      .select('id, title, candidate')
       .limit(400)
       .abortSignal(AbortSignal.timeout(5_000)),
   ])
 
   const titles = new Map(
-    (topicsRes.data ?? []).map((row) => [
-      row.id as string,
-      (row.title as string) ?? '',
-    ]),
+    (topicsRes.data ?? []).map((row) => {
+      const candidate = (row.candidate ?? {}) as { zhTitle?: string }
+      const zh = candidate.zhTitle?.trim()
+      const raw = ((row.title as string) ?? '').trim()
+      return [row.id as string, zh || raw]
+    }),
   )
 
   const grouped = new Map<string, ArchiveArticle[]>()
   for (const row of cardsRes.data ?? []) {
     const topicId = row.topic_id as string
-    if (topicId.startsWith('bili-')) continue
+    if (
+      topicId.startsWith('bili-') ||
+      topicId.startsWith('sec-') ||
+      topicId === 'edition-global-latest'
+    )
+      continue
     const card = row.card as KnowledgeCard | null
     const title =
       titles.get(topicId)?.trim() || card?.reading?.question?.trim() || ''
@@ -84,10 +97,7 @@ export default async function ArchivePage({
       card.reading?.lead?.text?.trim() ||
       card.match?.[0]?.text?.trim() ||
       undefined
-    const domain =
-      topicId.startsWith('juejin-') || topicId.startsWith('qbit-')
-        ? '科技与AI'
-        : classifyTopicDomain(title, summary ?? '')
+    const domain = classifyTopicDomain(title, summary ?? '', topicId)
 
     const list = grouped.get(day) ?? []
     list.push({

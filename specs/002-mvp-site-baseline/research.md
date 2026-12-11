@@ -20,7 +20,7 @@
 
 **决定**　从后台日志与现有数据库记录交叉核对采集、准备和发布，以同一采集时间和主题 ID 串联。提前打开函数实时日志，关闭验收浏览器并等待正常调度。
 
-**依据**　当前代码每五分钟采集并排队预生成。后台函数的 202 表示已接收请求，完成须看执行结果。发布函数检查十篇是否存在已保存卡片，保存函数写入引用记录，引用完整性还要用数据和页面交叉验证。旧验收记录中「定时任务只取榜单」和首次点开时生成属于早期版本。授权数据库记录仅作服务端或项目后台只读查询。 [Netlify 后台函数](https://docs.netlify.com/build/functions/background-functions/) · [Netlify 函数日志](https://docs.netlify.com/build/functions/logs/) · [Supabase 密钥边界](https://supabase.com/docs/guides/api/api-keys)
+    **依据**　当前代码每五分钟采集并排队预生成。后台函数的 202 表示已接收请求，完成须看执行结果。发布函数检查十篇是否存在已保存卡片，保存函数写入引用记录，引用完整性还要用数据和页面交叉验证。旧验收记录中「定时任务只取榜单」和首次点开时生成属于早期版本。授权数据库记录仅作服务端或项目后台只读查询。 [Netlify 后台函数](https://docs.netlify.com/build/functions/background-functions/) · [Netlify 函数日志](https://docs.netlify.com/build/functions/logs/) · [Supabase 密钥边界](https://supabase.com/docs/guides/api/api-keys)
 
 **考虑过的做法**　手工触发后台任务，或人为改动线上卡片制造未齐窗口，会影响实际运行证据。若自然窗口未出现，先保留待复验并注明已取得的部分证据。
 

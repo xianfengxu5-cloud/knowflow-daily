@@ -1,41 +1,92 @@
 import 'server-only'
 
+import type { SignalTranslation } from '../deepseek/translate-signals'
 import type {
   ExternalBoardPlatform,
   ExternalTrendItem,
 } from '../discovery/external-boards'
+import type { GlobalSignalItem } from '../discovery/global-signals'
+import {
+  GLOBAL_PLATFORM_META,
+  type GlobalSignalPlatform,
+  globalPlatformFromTopicId,
+} from '../discovery/signal-modules'
 import { createAdminClient } from './admin'
 import { createClient } from './server'
+
+export type AnyExternalPlatform = ExternalBoardPlatform | GlobalSignalPlatform
 
 export type SavedExternalTopic = {
   id: string
   title: string
+  zhTitle?: string
+  zhSummary?: string
   curatedAt: string
-  platform: ExternalBoardPlatform
+  platform: AnyExternalPlatform
   summary?: string
   sourceUrl: string
   metaLabel?: string
 }
 
-export async function saveExternalBoardTopics(items: ExternalTrendItem[]) {
+export async function readSavedExternalTranslations(
+  topicIds: string[],
+): Promise<Map<string, SignalTranslation>> {
+  const result = new Map<string, SignalTranslation>()
+  if (!topicIds.length) return result
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('hot_topics')
+      .select('id, candidate')
+      .in('id', topicIds)
+      .abortSignal(AbortSignal.timeout(3_500))
+    if (error || !data) return result
+    for (const row of data) {
+      const candidate = (row.candidate ?? {}) as {
+        zhTitle?: string
+        zhSummary?: string
+      }
+      const zhTitle = candidate.zhTitle?.trim()
+      if (zhTitle) {
+        result.set(row.id as string, {
+          zhTitle,
+          zhSummary: candidate.zhSummary?.trim() ?? '',
+        })
+      }
+    }
+  } catch {
+    // 忽略读取异常，降级为实时翻译或原文展示
+  }
+  return result
+}
+
+export async function saveExternalBoardTopics(
+  items: (ExternalTrendItem | GlobalSignalItem)[],
+  translations?: Map<string, SignalTranslation>,
+) {
   if (!items.length) return
-  const rows = items.map((item) => ({
-    id: item.topicId,
-    title: item.title,
-    video_url: item.sourceUrl,
-    curated_at: item.capturedAt.slice(0, 10),
-    candidate: {
-      platform: item.platform,
-      summary: item.summary ?? '',
-      sourceUrl: item.sourceUrl,
-      metaLabel: item.metaLabel ?? '',
-      capturedAt: item.capturedAt,
-    },
-  }))
+  const rows = items.map((item) => {
+    const tr = translations?.get(item.topicId)
+    return {
+      id: item.topicId,
+      title: item.title,
+      video_url: item.sourceUrl,
+      curated_at: item.capturedAt.slice(0, 10),
+      candidate: {
+        platform: item.platform,
+        summary: item.summary ?? '',
+        sourceUrl: item.sourceUrl,
+        metaLabel: item.metaLabel ?? '',
+        capturedAt: item.capturedAt,
+        ...(tr?.zhTitle ? { zhTitle: tr.zhTitle } : {}),
+        ...(tr?.zhSummary ? { zhSummary: tr.zhSummary } : {}),
+      },
+    }
+  })
   await createAdminClient()
     .from('hot_topics')
     .upsert(rows, { onConflict: 'id' })
-    .abortSignal(AbortSignal.timeout(4_000))
+    .abortSignal(AbortSignal.timeout(4_500))
 }
 
 export async function readExternalTopic(
@@ -50,13 +101,17 @@ export async function readExternalTopic(
 
   if (error || !data) return null
   const candidate = (data.candidate ?? {}) as {
-    platform?: ExternalBoardPlatform
+    platform?: AnyExternalPlatform
     summary?: string
+    zhTitle?: string
+    zhSummary?: string
     sourceUrl?: string
     metaLabel?: string
   }
-  const platform: ExternalBoardPlatform =
+  const globalPrefix = globalPlatformFromTopicId(id)
+  const platform: AnyExternalPlatform =
     candidate.platform ??
+    globalPrefix ??
     (id.startsWith('bili-')
       ? 'bilibili'
       : id.startsWith('juejin-')
@@ -66,17 +121,21 @@ export async function readExternalTopic(
           : 'ithome')
 
   const fallbackUrl =
-    platform === 'bilibili'
-      ? 'https://www.bilibili.com/v/popular/all'
-      : platform === 'juejin'
-        ? 'https://juejin.cn/ai'
-        : platform === 'qbitai'
-          ? 'https://www.qbitai.com/'
-          : 'https://www.ithome.com/'
+    platform in GLOBAL_PLATFORM_META
+      ? GLOBAL_PLATFORM_META[platform as GlobalSignalPlatform].boardUrl
+      : platform === 'bilibili'
+        ? 'https://www.bilibili.com/v/popular/all'
+        : platform === 'juejin'
+          ? 'https://juejin.cn/ai'
+          : platform === 'qbitai'
+            ? 'https://www.qbitai.com/'
+            : 'https://www.ithome.com/'
 
   return {
     id: data.id as string,
     title: data.title as string,
+    zhTitle: candidate.zhTitle?.trim() || undefined,
+    zhSummary: candidate.zhSummary?.trim() || undefined,
     curatedAt: data.curated_at as string,
     platform,
     summary: candidate.summary?.trim() || undefined,

@@ -1,27 +1,24 @@
 'use client'
 
 import { type ReactNode, useEffect, useState } from 'react'
+import type { SignalModuleId } from '../lib/discovery/signal-modules'
 
-export type BoardTabId =
-  | 'ai-frontier'
-  | 'baidu'
-  | 'douyin'
-  | 'bilibili'
-  | 'ithome'
+export type BoardTabId = SignalModuleId
 
 export type BoardTabDefinition = {
   id: BoardTabId
+  icon: string
   label: string
   count: number
   panel: ReactNode
 }
 
 const validTabIds = new Set<BoardTabId>([
-  'ai-frontier',
-  'baidu',
-  'douyin',
-  'bilibili',
-  'ithome',
+  'tech-product',
+  'ai-research',
+  'official-finance',
+  'trend-deepdive',
+  'fun-commonsense',
 ])
 
 function readHashTab(): BoardTabId | null {
@@ -31,7 +28,7 @@ function readHashTab(): BoardTabId | null {
 }
 
 export function BoardTabs({ tabs }: { tabs: BoardTabDefinition[] }) {
-  const [activeId, setActiveId] = useState<BoardTabId>('ai-frontier')
+  const [activeId, setActiveId] = useState<BoardTabId>('tech-product')
 
   useEffect(() => {
     const syncFromHash = () => {
@@ -46,17 +43,26 @@ export function BoardTabs({ tabs }: { tabs: BoardTabDefinition[] }) {
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0]
 
   return (
-    <section className="boards-tabbed" id="boards" aria-label="分平台热点榜单">
+    <section
+      className="boards-tabbed"
+      id="boards"
+      aria-label="四大全球一手风向模块"
+    >
       <div className="board-tabs-header">
         <div>
-          <h2 className="boards-section-title">分平台浏览</h2>
+          <h2 className="boards-section-title">四大一手风向雷达</h2>
           <p className="boards-section-sub">
-            切换下方平台，每次专注看一个榜单的 10 条精选热点
+            不做外链导航站——每一条都支持站内 2 分钟看懂，随时一键切换「国内一线
+            / 海外一手」
           </p>
         </div>
       </div>
 
-      <div className="board-tabs-bar" role="tablist" aria-label="选择热点平台">
+      <div
+        className="board-tabs-bar"
+        role="tablist"
+        aria-label="选择全球一手风向模块"
+      >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab.id
           return (
@@ -73,6 +79,7 @@ export function BoardTabs({ tabs }: { tabs: BoardTabDefinition[] }) {
                 window.history.replaceState(null, '', `#${tab.id}`)
               }}
             >
+              <span aria-hidden="true">{tab.icon}</span>
               <span>{tab.label}</span>
               <span className="board-tab-count">{tab.count}</span>
             </button>

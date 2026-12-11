@@ -1,18 +1,22 @@
 import Link from 'next/link'
 import { classifyTopicDomain } from '../lib/discovery/categories'
+import type { SignalRegion } from '../lib/discovery/signal-modules'
 import { domainAccentIcon } from './visual-covers'
 
 export function TrendList({
   trends,
-  linkLabel = '阅读解读',
+  linkLabel = '站内读中文拆解',
 }: {
   trends: {
     title: string
+    originalTitle?: string
     rank: number
     topicId: string
     pinned?: boolean
+    region?: SignalRegion
     summary?: string
     sourceCount?: number
+    sourceName?: string
     metaLabel?: string
   }[]
   linkLabel?: string
@@ -20,18 +24,26 @@ export function TrendList({
   return (
     <ol className="trend-grid">
       {trends.map(
-        ({ rank, title, topicId, pinned, summary, sourceCount, metaLabel }) => {
-          const domain =
-            topicId.startsWith('juejin-') || topicId.startsWith('qbit-')
-              ? '科技与AI'
-              : classifyTopicDomain(title, summary)
+        ({
+          rank,
+          title,
+          originalTitle,
+          topicId,
+          pinned,
+          region,
+          summary,
+          sourceCount,
+          sourceName,
+          metaLabel,
+        }) => {
+          const domain = classifyTopicDomain(title, summary ?? '', topicId)
           return (
             <li key={topicId} className="trend-grid-item">
               <Link
                 className="trend-card"
                 data-domain={domain}
                 href={`/topics/${topicId}`}
-                aria-label={`${pinned ? '置顶' : `第 ${rank} 名`}，${domain}，${title}，${linkLabel}`}
+                aria-label={`${pinned ? '置顶' : `第 ${rank} 名`}，${sourceName ?? domain}，${title}，${linkLabel}`}
                 prefetch={false}
               >
                 <div className="trend-card-meta" aria-hidden="true">
@@ -43,19 +55,27 @@ export function TrendList({
                     >
                       {pinned ? '置顶' : `#${rank}`}
                     </span>
+                    {region && (
+                      <span className="trend-card-region" data-region={region}>
+                        {region === 'cn' ? '国内一线' : '海外一手'}
+                      </span>
+                    )}
                     <span className="trend-card-domain" data-domain={domain}>
-                      {domainAccentIcon(domain)} {domain}
+                      {domainAccentIcon(domain)} {sourceName ?? domain}
                     </span>
                   </div>
                   {sourceCount ? (
                     <span className="trend-card-sources">
-                      已核对 {sourceCount} 篇报道
+                      已核对 {sourceCount} 篇信源
                     </span>
                   ) : metaLabel ? (
                     <span className="trend-card-sources">{metaLabel}</span>
                   ) : null}
                 </div>
                 <h3 className="trend-card-title">{title}</h3>
+                {originalTitle && originalTitle !== title && (
+                  <p className="trend-card-subtitle">{originalTitle}</p>
+                )}
                 {summary && <p className="trend-card-summary">{summary}</p>}
                 <span className="trend-card-cta" aria-hidden="true">
                   {linkLabel} →

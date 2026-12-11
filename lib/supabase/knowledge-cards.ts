@@ -10,7 +10,11 @@ import { createAdminClient } from './admin'
 import { createClient } from './server'
 
 export type SavedKnowledgeCard = { card: KnowledgeCard; createdAt: string }
-export type TopicPreview = { summary?: string; sourceCount?: number }
+export type TopicPreview = {
+  question?: string
+  summary?: string
+  sourceCount?: number
+}
 
 export async function readTopicPreviews(
   topicIds: string[],
@@ -26,6 +30,7 @@ export async function readTopicPreviews(
   const previews = new Map<string, TopicPreview>()
   for (const row of data) {
     const card = row.card as KnowledgeCard | null
+    const question = card?.reading?.question?.trim() || undefined
     const summary =
       card?.reading?.lead?.text?.trim() ||
       card?.match?.[0]?.text?.trim() ||
@@ -34,7 +39,7 @@ export async function readTopicPreviews(
       Array.isArray(card?.sources) && card.sources.length > 0
         ? card.sources.length
         : undefined
-    previews.set(row.topic_id, { summary, sourceCount })
+    previews.set(row.topic_id, { question, summary, sourceCount })
   }
   return previews
 }

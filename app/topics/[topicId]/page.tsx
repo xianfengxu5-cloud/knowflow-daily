@@ -13,6 +13,11 @@ import {
   juejinAiBoardUrl,
   qbitaiBoardUrl,
 } from '../../../lib/discovery/external-boards'
+import {
+  GLOBAL_PLATFORM_META,
+  type GlobalSignalPlatform,
+  SIGNAL_MODULE_MAP,
+} from '../../../lib/discovery/signal-modules'
 import { readLocalTopicPreview } from '../../../lib/discovery/local-topic-visual'
 import {
   isBaiduTopicId,
@@ -111,41 +116,55 @@ export default async function DiscoveredTopicPage({
     if (!topic) notFound()
     const isBili = topic.platform === 'bilibili'
     const isAiBoard = topic.platform === 'juejin' || topic.platform === 'qbitai'
+    const isGlobal = topic.platform in GLOBAL_PLATFORM_META
     const bvid = isBili ? topicId.replace(/^bili-/, '') : ''
-    const platformMeta = {
-      bilibili: {
-        backHref: '/#bilibili',
-        backLabel: '返回 B站全站热门',
-        badge: 'B站全站热门',
-        sourceLinkLabel: 'B站原视频链接 ↗',
-        boardLabel: 'B站全站热门总榜 ↗',
-        boardUrl: bilibiliBoardUrl,
-      },
-      ithome: {
-        backHref: '/#ithome',
-        backLabel: '返回 IT之家科技快讯',
-        badge: 'IT之家科技快讯',
-        sourceLinkLabel: 'IT之家原文链接 ↗',
-        boardLabel: 'IT之家官网 ↗',
-        boardUrl: ithomeBoardUrl,
-      },
-      juejin: {
-        backHref: '/#ai-frontier',
-        backLabel: '返回 AI 前沿热讯',
-        badge: '掘金 · AI 热门',
-        sourceLinkLabel: '掘金原文链接 ↗',
-        boardLabel: '掘金 AI 频道 ↗',
-        boardUrl: juejinAiBoardUrl,
-      },
-      qbitai: {
-        backHref: '/#ai-frontier',
-        backLabel: '返回 AI 前沿热讯',
-        badge: '量子位 · AI 最新',
-        sourceLinkLabel: '量子位原文链接 ↗',
-        boardLabel: '量子位官网 ↗',
-        boardUrl: qbitaiBoardUrl,
-      },
-    }[topic.platform]
+    const platformMeta = isGlobal
+      ? (() => {
+          const gp = GLOBAL_PLATFORM_META[topic.platform as GlobalSignalPlatform]
+          const mod = SIGNAL_MODULE_MAP[gp.moduleId]
+          return {
+            backHref: `/#${gp.moduleId}`,
+            backLabel: `返回 ${mod.icon} ${mod.label}`,
+            badge: `${mod.icon} ${mod.shortLabel} · ${gp.name}`,
+            sourceLinkLabel: gp.sourceLinkLabel,
+            boardLabel: gp.boardLabel,
+            boardUrl: gp.boardUrl,
+          }
+        })()
+      : {
+          bilibili: {
+            backHref: '/#boards',
+            backLabel: '返回全球风向首页',
+            badge: 'B站全站热门',
+            sourceLinkLabel: 'B站原视频链接 ↗',
+            boardLabel: 'B站全站热门总榜 ↗',
+            boardUrl: bilibiliBoardUrl,
+          },
+          ithome: {
+            backHref: '/#tech-product',
+            backLabel: '返回 科技·产品风向',
+            badge: 'IT之家科技快讯',
+            sourceLinkLabel: 'IT之家原文链接 ↗',
+            boardLabel: 'IT之家官网 ↗',
+            boardUrl: ithomeBoardUrl,
+          },
+          juejin: {
+            backHref: '/#ai-research',
+            backLabel: '返回 AI·学术一手',
+            badge: '掘金 · AI 热门',
+            sourceLinkLabel: '掘金原文链接 ↗',
+            boardLabel: '掘金 AI 频道 ↗',
+            boardUrl: juejinAiBoardUrl,
+          },
+          qbitai: {
+            backHref: '/#ai-research',
+            backLabel: '返回 AI·学术一手',
+            badge: '量子位 · AI 最新',
+            sourceLinkLabel: '量子位原文链接 ↗',
+            boardLabel: '量子位官网 ↗',
+            boardUrl: qbitaiBoardUrl,
+          },
+        }[topic.platform as 'bilibili' | 'ithome' | 'juejin' | 'qbitai']
 
     return (
       <main className="shell detail topic-detail">
@@ -161,9 +180,12 @@ export default async function DiscoveredTopicPage({
               ? ` · ${topic.metaLabel}`
               : ''}
           </p>
-          <h1>{topic.title}</h1>
-          {!isBili && !card && topic.summary && (
-            <p className="topic-lede">{topic.summary}</p>
+          <h1>{topic.zhTitle ?? topic.title}</h1>
+          {topic.zhTitle && topic.zhTitle !== topic.title && (
+            <p className="topic-original-title">英文原题：{topic.title}</p>
+          )}
+          {!isBili && !card && (topic.zhSummary || topic.summary) && (
+            <p className="topic-lede">{topic.zhSummary ?? topic.summary}</p>
           )}
           {isBili && bvid ? (
             <>

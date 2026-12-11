@@ -17,11 +17,11 @@ const domainColors: Record<
   TopicDomain,
   { fill: string; stroke: string; bg: string }
 > = {
-  科技与AI: { fill: '#155e75', stroke: '#0e7490', bg: '#e6f6fa' },
-  财经与职场: { fill: '#9a3412', stroke: '#c2410c', bg: '#fff1eb' },
-  社会与政策: { fill: '#1e3a5f', stroke: '#1d4ed8', bg: '#eaf1fb' },
-  体育: { fill: '#166534', stroke: '#15803d', bg: '#e9f7ee' },
-  文娱生活: { fill: '#6b21a8', stroke: '#7e22ce', bg: '#f4ecfb' },
+  科技·产品风向: { fill: '#1d4ed8', stroke: '#2563eb', bg: '#e8f0fe' },
+  AI·学术一手: { fill: '#6d28d9', stroke: '#7c3aed', bg: '#f3e8ff' },
+  官方·财经数据: { fill: '#0f766e', stroke: '#0d9488', bg: '#e6f6f2' },
+  趋势·深挖工具: { fill: '#c2410c', stroke: '#ea580c', bg: '#fff1e6' },
+  趣味通识: { fill: '#15803d', stroke: '#16a34a', bg: '#e9f9ef' },
 }
 
 export function KnowledgeGraphExplorer({

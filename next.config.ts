@@ -7,6 +7,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
+  "media-src 'self' https://*.supabase.co blob: data:",
   `connect-src 'self'${development ? ' ws:' : ''}`,
   "frame-src 'self' https://player.bilibili.com",
   "frame-ancestors 'none'",

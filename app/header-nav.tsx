@@ -21,7 +21,10 @@ export function HeaderNav() {
   return (
     <nav className="site-nav" aria-label="主导航">
       <Link className="site-nav-link" href="/">
-        今日日刊
+        昨日日刊
+      </Link>
+      <Link className="site-nav-link" href="/labs">
+        互动实验室
       </Link>
       <Link className="site-nav-link" href="/archive">
         往期日刊

@@ -23,6 +23,7 @@ import {
   wttSnapshotTopicId,
 } from '../../../../../lib/discovery/douyin-snapshot'
 import { isExternalBoardTopicId } from '../../../../../lib/discovery/external-boards'
+import { isGlobalSignalTopicId } from '../../../../../lib/discovery/signal-modules'
 import { evidencePilotTopicId } from '../../../../../lib/discovery/topic-evidence-summary'
 import {
   baiduResearchVersion,
@@ -68,10 +69,16 @@ async function getTopicResearch(
     Promise.all(
       primarySources.map(async (source) => {
         const verified = await readUefaArticle(source.url)
+        const fetched = verified ? { body: verified } : await fetchBody(source.url, key)
+        const fallbackSnippet =
+          sources.find((item) => item.url === source.url)?.snippet?.trim() ?? ''
         return {
           ...source,
-          snippet: '',
-          ...(verified ? { body: verified } : await fetchBody(source.url, key)),
+          snippet: fallbackSnippet,
+          ...fetched,
+          ...(!fetched.body && fallbackSnippet
+            ? { body: fallbackSnippet }
+            : {}),
         }
       }),
     ),
@@ -317,6 +324,24 @@ export async function POST(
           ? {
               title: external.title,
               boardDate: external.curatedAt,
+              ...(isGlobalSignalTopicId(topicId)
+                ? {
+                    takeaway:
+                      '这是来自全球一手信源的前沿情报，请务必全部用通俗易懂的简体中文解读：讲清它到底做了什么/发布了什么核心数据、为什么业内关注、背后涉及的核心概念或机制，以及对普通开发者、产品人或投资研究者的实际启发。专有名词可保留英文并在括号中做通俗解释。',
+                    primarySources: [
+                      { title: external.title, url: external.sourceUrl },
+                    ],
+                    sources: external.summary
+                      ? [
+                          {
+                            title: external.title,
+                            url: external.sourceUrl,
+                            snippet: external.summary,
+                          },
+                        ]
+                      : [],
+                  }
+                : {}),
             }
           : external
         : await readBaiduTopic(topicId).catch(() => undefined))

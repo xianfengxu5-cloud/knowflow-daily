@@ -1,0 +1,8 @@
+# Ignore build & local env files when deploying to Cloudflare
+node_modules
+.next
+.netlify
+.git
+docs
+scripts
+.env.local

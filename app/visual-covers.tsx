@@ -77,7 +77,7 @@ export function FrontpageCoverArt() {
           fontSize="9.5"
           fontWeight="700"
         >
-          多源核对
+          全球一手核对
         </text>
         <rect
           x="248"
@@ -96,7 +96,7 @@ export function FrontpageCoverArt() {
           fontSize="9.5"
           fontWeight="700"
         >
-          昨日沉淀精选
+          四大风向精选
         </text>
       </svg>
     </div>
@@ -251,15 +251,15 @@ export function LabMiniChart({
 
 export function domainAccentIcon(domain: TopicDomain) {
   switch (domain) {
-    case '科技与AI':
-      return '⚡'
-    case '财经与职场':
+    case '科技·产品风向':
+      return '🔧'
+    case 'AI·学术一手':
+      return '🤖'
+    case '官方·财经数据':
+      return '📊'
+    case '趋势·深挖工具':
       return '📈'
-    case '社会与政策':
-      return '🏛️'
-    case '体育':
-      return '⚽'
-    case '文娱生活':
-      return '🎬'
+    case '趣味通识':
+      return '🌱'
   }
 }

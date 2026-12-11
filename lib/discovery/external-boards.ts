@@ -1,6 +1,7 @@
 import 'server-only'
 
 import { createHash } from 'node:crypto'
+import { isGlobalSignalTopicId } from './signal-modules'
 
 export type ExternalBoardPlatform = 'bilibili' | 'ithome' | 'juejin' | 'qbitai'
 
@@ -45,6 +46,7 @@ export function isQbitaiTopicId(id: string) {
 
 export function isExternalBoardTopicId(id: string) {
   return (
+    isGlobalSignalTopicId(id) ||
     isBilibiliTopicId(id) ||
     isIthomeTopicId(id) ||
     isJuejinTopicId(id) ||

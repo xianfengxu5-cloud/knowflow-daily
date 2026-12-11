@@ -108,8 +108,8 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜索历史热搜（如：小米、股市、拜仁）"
-            aria-label="搜索站内全部热搜解读"
+            placeholder="搜全球情报（arXiv、GitHub、通胀…）"
+            aria-label="搜索站内全部情报解读"
           />
           {query && (
             <button
@@ -201,6 +201,12 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
                         ) : null}
                       </div>
                       <h3 className="trend-card-title">{item.title}</h3>
+                      {item.originalTitle &&
+                        item.originalTitle !== item.title && (
+                          <p className="trend-card-subtitle">
+                            {item.originalTitle}
+                          </p>
+                        )}
                       {item.summary && (
                         <p className="trend-card-summary">{item.summary}</p>
                       )}

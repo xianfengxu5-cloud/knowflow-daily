@@ -1,39 +1,17 @@
-import {
-  baiduPrewarmToken,
-  baiduRefreshToken,
-} from '../../lib/discovery/baidu-refresh-auth.mjs'
+import { baiduPrewarmToken } from '../../lib/discovery/baidu-refresh-auth.mjs'
 
-// 训练营阶段每天北京时间 08:00（UTC 00:00）自动刷新一次，大幅节省 DeepSeek 额度
+// 每日北京时间早 8:00（UTC 00:00）自动触发一次：采集新一期昨日一手日刊 → 批量翻译 → 全量预热 32 篇 → 整期原子发布
 export const config = { schedule: '0 0 * * *' }
 
 export default async function refreshBaiduBoard(_request, context) {
   const secret = process.env.SUPABASE_SECRET_KEY?.trim()
   if (!secret || !context.site.url)
-    throw new Error('Baidu board refresh is not configured')
+    throw new Error('Daily edition refresh is not configured')
 
-  const url = new URL('/api/trending', context.site.url)
+  const url = new URL('/', context.site.url)
   url.protocol = 'https:'
-  await Promise.all([
-    refreshBaidu(url, secret),
-    queuePrewarm(url, secret, { board: 'douyin' }),
-    queuePrewarm(url, secret, { board: 'external' }),
-    queuePrewarm(url, secret, { board: 'detail' }),
-  ])
+  await queuePrewarm(url, secret, { board: 'external' })
   return new Response(null, { status: 204 })
-}
-
-async function refreshBaidu(url, secret) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'x-knowflow-refresh': baiduRefreshToken(secret) },
-    redirect: 'error',
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!response.ok)
-    throw new Error(`Baidu board refresh failed with HTTP ${response.status}`)
-  const { capturedAt } = await response.json()
-  console.log('Saved Baidu board snapshot', capturedAt)
-  await queuePrewarm(url, secret, { board: 'baidu', capturedAt })
 }
 
 async function queuePrewarm(url, secret, batch) {
@@ -48,12 +26,12 @@ async function queuePrewarm(url, secret, batch) {
         },
         body: JSON.stringify(batch),
         redirect: 'error',
-        signal: AbortSignal.timeout(5_000),
+        signal: AbortSignal.timeout(8_000),
       },
     )
     if (queued.status !== 202)
-      console.warn('Board prewarm was not queued', batch.board, queued.status)
+      console.warn('Daily edition prewarm was not queued', batch.board, queued.status)
   } catch {
-    console.warn('Board prewarm request was interrupted', batch.board)
+    console.warn('Daily edition prewarm request was interrupted', batch.board)
   }
 }

@@ -67,6 +67,9 @@ export function RelatedTopics({
                 ) : null}
               </div>
               <h3 className="trend-card-title">{item.title}</h3>
+              {item.originalTitle && item.originalTitle !== item.title && (
+                <p className="trend-card-subtitle">{item.originalTitle}</p>
+              )}
               {item.summary && (
                 <p className="trend-card-summary">{item.summary}</p>
               )}

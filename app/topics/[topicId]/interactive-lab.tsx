@@ -161,7 +161,7 @@ function UclPointsLab() {
   )
 }
 
-function PhoneCostLab() {
+export function PhoneCostLab() {
   const [memoryMultiplier, setMemoryMultiplier] = useState(4.0)
   const [withSubsidy, setWithSubsidy] = useState(true)
 
@@ -176,7 +176,11 @@ function PhoneCostLab() {
   const memoryShare = Math.round((memoryCost / totalCost) * 100)
 
   return (
-    <section className="lab-card" aria-labelledby="lab-title-phone">
+    <section
+      className="lab-card"
+      id="phone-cost-lab"
+      aria-labelledby="lab-title-phone"
+    >
       <div className="lab-header">
         <span className="lab-badge">🧪 KnowFlow · 互动知识实验室</span>
         <span className="lab-tag">商业成本变量模拟</span>

@@ -18,9 +18,8 @@ import {
 import type { SavedKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
 import { SpeechPlayer } from '../../speech-player'
 import { TopicFigure } from '../../topic-figure'
-import { CuriosityFollowUp } from './curiosity-followup'
+import { InlineGlossaryLookup } from './inline-glossary'
 import { InteractiveLab } from './interactive-lab'
-import { KnowledgeQuiz } from './knowledge-quiz'
 import { PosterButton } from './poster-button'
 import { RelatedTopics } from './related-topics'
 import { StancePoll } from './stance-poll'
@@ -85,13 +84,11 @@ export function TopicBriefing({
     if (!saved) return
     const displayTitle =
       topicTitle.trim() || saved.card.reading?.question || topicId
-    const domain =
-      topicId.startsWith('juejin-') || topicId.startsWith('qbit-')
-        ? '科技与AI'
-        : classifyTopicDomain(
-            displayTitle,
-            saved.card.reading?.lead?.text ?? saved.card.match[0]?.text ?? '',
-          )
+    const domain = classifyTopicDomain(
+      displayTitle,
+      saved.card.reading?.lead?.text ?? saved.card.match[0]?.text ?? '',
+      topicId,
+    )
     recordTopicRead({
       topicId,
       title: displayTitle,
@@ -329,13 +326,11 @@ export function TopicBriefing({
   ]
     .filter(Boolean)
     .join('。')
-  const currentDomain =
-    topicId.startsWith('juejin-') || topicId.startsWith('qbit-')
-      ? '科技与AI'
-      : classifyTopicDomain(
-          topicTitle || reading?.question || '',
-          overview?.text ?? card.match[0]?.text ?? '',
-        )
+  const currentDomain = classifyTopicDomain(
+    topicTitle || reading?.question || '',
+    overview?.text ?? card.match[0]?.text ?? '',
+    topicId,
+  )
   const sectionBadges: Record<string, string> = {
     background: '背景脉络',
     concept: '💡 顺手带走 1 个常识',
@@ -726,20 +721,11 @@ export function TopicBriefing({
           )}
         </>
       )}
-      <CuriosityFollowUp
-        topicId={topicId}
-        title={topicTitle || reading?.question || ''}
-        card={card}
-      />
+      <InlineGlossaryLookup />
       <StancePoll
         topicId={topicId}
         title={topicTitle || reading?.question || ''}
         domain={currentDomain}
-      />
-      <KnowledgeQuiz
-        topicId={topicId}
-        title={topicTitle || reading?.question || ''}
-        card={card}
       />
       <RelatedTopics topicId={topicId} domain={currentDomain} />
       {card.followUpCheckedAt && (
