@@ -1,6 +1,15 @@
 # KnowFlow 开发进度
 
-## 2026 年 12 月 11 日 · KnowFlow 2.0 公网交接
+## 2026 年 12 月 12 日 · 轻知 KnowFlow 3.0 训练营交付
+
+- **产品**　「好玩又严谨的早八日刊」覆盖五大风向、21 个公开来源。复测时，首页从 12 月 10 日一期的 42 篇切换到 12 月 11 日一期的 38 篇。海外信号可切换，保留原题和中文导读。
+- **架构**　主版本由 `d1980e3` 引入。Next.js、OpenNext 和 Cloudflare Workers 承载站点，Supabase 保存日刊、解读、翻译和 MP3。构建与 Worker 配置见 `open-next.config.ts`、`wrangler.jsonc`。环境变量见 [AGENTS.md](AGENTS.md#环境变量)。
+- **代码入口**　`app/signal-board.tsx` 处理区域筛选，`app/labs/` 承载三个前端模拟器，`app/api/tts/route.ts` 和 `app/api/glossary/explain/route.ts` 提供语音和查词。发布脚本是 `scripts/publish-daily-edition.mjs`，通过 `edition-global-latest` 切换已发布期次。
+- **验收**　首页、查词和实验室可用。12 月 11 日一期的 38 篇详情、归档与知识图谱返回 500，首页默认语音两次返回 502。08:00 调度运行记录与缺稿保护也有待确认。完整复测结果见[公网验收记录](docs/首次公网验收.md)。
+
+[生产站](https://knowflow-daily.xianfengxu5.workers.dev/) · [GitHub 仓库](https://github.com/xianfengxu5-cloud/knowflow-daily) · [训练营提交清单](docs/训练营提交清单.md)
+
+## 2026 年 12 月 11 日 · KnowFlow 2.0 公网交接（历史）
 
 **状态**　2.0 已部署公网。已复验首页、三个导航页、三个实验室入口及全库搜索，详细证据见[公网验收记录](docs/首次公网验收.md#knowflow-20-公网交接复核)。
 
@@ -10,7 +19,7 @@
 
 **下一步**　用 2.0 的首页和后台入口重新核对抖音日更任务清单，再按 12 月 10 日存档复验整期切换。
 
-## 2026 年 12 月 11 日 · 整站 MVP 复验
+## 2026 年 12 月 11 日 · 整站 MVP 复验（历史）
 
 **状态**　负责人手动验收通过。「缺稿时保留上一期」待复验。
 

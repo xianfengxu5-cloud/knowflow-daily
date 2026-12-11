@@ -1,8 +1,8 @@
-# KnowFlow 3.0 项目书：全球一手情报与 AI 互动知识探索平台
+# KnowFlow 四板块过渡方案（历史）
 
 **一句话产品定位**：KnowFlow 帮学生、年轻职场人、产品人、开发者与研究者甩开二手娱乐热搜，直连全球 20 个顶级一手信源，用通俗中文拆解前沿技术、宏观数据与行业风向，并通过语音播报、互动实验室与知识图谱把碎片信息沉淀为长期认知。
 
-**公网访问地址**：https://knowflow-training-camp.netlify.app/  
+该稿记录四板块过渡方案。现行交付见 [3.0 项目书](KnowFlow项目书-3.0.md)和[轻知 KnowFlow](https://knowflow-daily.xianfengxu5.workers.dev/)。
 **更新日期**：2026 年 12 月 11 日
 
 ---

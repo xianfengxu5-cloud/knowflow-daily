@@ -9,7 +9,27 @@
 - 每个开发单元依次使用 `speckit-specify`、`speckit-plan`、`speckit-tasks` 和 `speckit-implement`。只有需求有待决问题时使用 `speckit-clarify`。规格、方案、任务和实测记录均使用中文。
 - 执行时按任务的入口、证据和通过条件逐项复验，发现可复现的偏差后修复。区分本轮通过、失败和待复验的事项，历史证据注明观察时间和版本。
 - 自动检查与冒烟测试后，保留本地服务和 Codex 侧边浏览器验收入口。负责人手动确认后，更新 `progress.md`、`AGENTS.md` 和验收记录，再提交本开发单元的相关文档与代码。
-- 当前状态见[进度记录](progress.md)，实测证据见[公网验收记录](docs/首次公网验收.md)，整站执行项见[整站任务清单](specs/002-mvp-site-baseline/tasks.md)。
+- 当前交付以[3.0 项目书](docs/KnowFlow项目书-3.0.md)、[进度记录](progress.md)和[公网验收记录](docs/首次公网验收.md)为准。原整站任务清单记录的是早期 MVP。
+
+## 3.0 架构与部署
+
+- 生产站为[轻知 KnowFlow](https://knowflow-daily.xianfengxu5.workers.dev/)。GitHub 仓库为 [xianfengxu5-cloud/knowflow-daily](https://github.com/xianfengxu5-cloud/knowflow-daily)，从 `main` 接入 Cloudflare Workers Git 构建与部署。
+- Next.js 通过 OpenNext 适配 Workers。`open-next.config.ts` 配置适配器，`wrangler.jsonc` 配置 `knowflow-daily` Worker、静态资源和 Node 兼容。仓库已有 `npm run cf:build` 和 `npm run cf:deploy`。 [OpenNext 部署文档](https://opennext.js.org/cloudflare/get-started)
+- `lib/discovery/global-signals.ts` 和 `lib/discovery/signal-modules.ts` 组织五大风向。`lib/deepseek/translate-signals.ts` 批量补翻译。`scripts/publish-daily-edition.mjs` 调用受保护的 `/api/external-boards/refresh`，按采集、预热、发布顺序处理。`lib/supabase/daily-edition.ts` 管理已发布指针 `edition-global-latest`。
+- 公网功能入口包括 `/labs`、`/archive`、`/explore`、`/profile`。语音与白话词典分别使用 `/api/tts` 和 `/api/glossary/explain`。发布计划为北京时间 08:00，仓库尚无可核验的 Workers 定时触发或外部调度配置。
+
+## 环境变量
+
+| 变量名 | 用途与配置位置 |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase 项目地址，构建和运行时配置 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | 公开客户端凭据，构建和运行时配置 |
+| `SUPABASE_SECRET_KEY` | 服务端数据库和存储权限，Worker Secret |
+| `DEEPSEEK_API_KEY` | 解读、批量翻译和白话查词，Worker Secret |
+| `MINIMAX_API_KEY` | MiniMax 语音合成，Worker Secret |
+| `MINIMAX_API_URL` | 可选语音服务地址覆盖，运行时变量 |
+
+本地按 `.env.example` 配置被 Git 忽略的 `.env.local`。生产密钥从 Cloudflare 控制台配置，保留在服务端。 [Workers Secret 文档](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 ## Supabase
 
