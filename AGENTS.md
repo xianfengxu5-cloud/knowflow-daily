@@ -4,6 +4,13 @@
 
 项目的 MVP 开发范围、验收检查和文档语言遵循[训练营项目章程](.specify/memory/constitution.md)。
 
+## 开发与验收流程
+
+- 每个开发单元依次使用 `speckit-specify`、`speckit-plan`、`speckit-tasks` 和 `speckit-implement`。只有需求有待决问题时使用 `speckit-clarify`。规格、方案、任务和实测记录均使用中文。
+- 执行时按任务的入口、证据和通过条件逐项复验，发现可复现的偏差后修复。区分本轮通过、失败和待复验的事项，历史证据注明观察时间和版本。
+- 自动检查与冒烟测试后，保留本地服务和 Codex 侧边浏览器验收入口。负责人手动确认后，更新 `progress.md`、`AGENTS.md` 和验收记录，再提交本开发单元的相关文档与代码。
+- 当前状态见[进度记录](progress.md)，实测证据见[公网验收记录](docs/首次公网验收.md)，整站执行项见[整站任务清单](specs/002-mvp-site-baseline/tasks.md)。
+
 ## Supabase
 
 - 项目为 `training-camp`，项目 ID 为 `xjhtxxnsignhukcpgsfk`，位于默认 Free 组织的新加坡区域。
