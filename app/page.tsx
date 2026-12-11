@@ -1,4 +1,7 @@
 import Link from 'next/link'
+
+export const revalidate = 300
+
 import {
   needsChineseTranslation,
   type SignalTranslation,

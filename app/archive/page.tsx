@@ -1,4 +1,7 @@
 import Link from 'next/link'
+
+export const revalidate = 300
+
 import type { KnowledgeCard } from '../../lib/deepseek/card'
 import { classifyTopicDomain } from '../../lib/discovery/categories'
 import {

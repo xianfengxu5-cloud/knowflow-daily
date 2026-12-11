@@ -10,7 +10,11 @@ export function createAdminClient() {
     )
   }
 
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, secretKey, {
+  const url =
+    process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() ||
+    'https://xjhtxxnsignhukcpgsfk.supabase.co'
+
+  return createClient(url, secretKey, {
     auth: {
       autoRefreshToken: false,
       persistSession: false,

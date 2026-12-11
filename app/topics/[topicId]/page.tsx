@@ -1,4 +1,7 @@
 import Link from 'next/link'
+
+export const revalidate = 300
+
 import { notFound } from 'next/navigation'
 import { baiduBoardUrl } from '../../../lib/discovery/baidu-board'
 import {
@@ -13,12 +16,12 @@ import {
   juejinAiBoardUrl,
   qbitaiBoardUrl,
 } from '../../../lib/discovery/external-boards'
+import { readLocalTopicPreview } from '../../../lib/discovery/local-topic-visual'
 import {
   GLOBAL_PLATFORM_META,
   type GlobalSignalPlatform,
   SIGNAL_MODULE_MAP,
 } from '../../../lib/discovery/signal-modules'
-import { readLocalTopicPreview } from '../../../lib/discovery/local-topic-visual'
 import {
   isBaiduTopicId,
   isDiscoveredTopicId,
@@ -120,7 +123,8 @@ export default async function DiscoveredTopicPage({
     const bvid = isBili ? topicId.replace(/^bili-/, '') : ''
     const platformMeta = isGlobal
       ? (() => {
-          const gp = GLOBAL_PLATFORM_META[topic.platform as GlobalSignalPlatform]
+          const gp =
+            GLOBAL_PLATFORM_META[topic.platform as GlobalSignalPlatform]
           const mod = SIGNAL_MODULE_MAP[gp.moduleId]
           return {
             backHref: `/#${gp.moduleId}`,
