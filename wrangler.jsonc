@@ -3,7 +3,11 @@
   "main": ".open-next/worker.js",
   "name": "knowflow-daily",
   "compatibility_date": "2026-12-11",
-  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "compatibility_flags": [
+    "nodejs_compat",
+    "nodejs_compat_populate_process_env",
+    "global_fetch_strictly_public"
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
