@@ -22,7 +22,6 @@ import { InlineGlossaryLookup } from './inline-glossary'
 import { InteractiveLab } from './interactive-lab'
 import { PosterButton } from './poster-button'
 import { RelatedTopics } from './related-topics'
-import { StancePoll } from './stance-poll'
 
 const evidenceLabels = {
   report: '媒体报道',
@@ -722,11 +721,6 @@ export function TopicBriefing({
         </>
       )}
       <InlineGlossaryLookup />
-      <StancePoll
-        topicId={topicId}
-        title={topicTitle || reading?.question || ''}
-        domain={currentDomain}
-      />
       <RelatedTopics topicId={topicId} domain={currentDomain} />
       {card.followUpCheckedAt && (
         <p className="topic-meta">
