@@ -198,25 +198,37 @@ export default async function Home({
     trendItems.length +
     funItems.length
 
-  // 1+2 全自动头版：优先挑已完整预热的高价值国内外一手信号
-  const pickBest = (list: ReturnType<typeof enrich>) =>
-    [...list].sort((a, b) => {
-      const scoreA =
-        (a.sourceCount ?? 0) * 10 +
+  // 1+2 全自动头版：优先挑大众好懂、严谨且有获得感的重磅选题，过滤底层跑分/代码黑话与标题党
+  const nicheOrClickbaitRe =
+    /llama\.cpp|tok\/s|rtx\s*\d+|200k|cuda|benchmark|strata|实测只快|快\s*\d+\s*倍|quantiz|fp8|bf16/i
+  const pickFrontpage = (list: ReturnType<typeof enrich>) => {
+    const clean = list.filter(
+      (item) => !nicheOrClickbaitRe.test(`${item.title} ${item.summary ?? ''}`),
+    )
+    const pool = clean.length > 0 ? clean : list
+    return [...pool].sort((a, b) => {
+      const bonusA =
+        (a.sourceCount ? Math.min(a.sourceCount, 8) * 10 : 0) +
+        (a.sourceName === 'Our World in Data' || a.sourceName === 'Quanta 科普'
+          ? 25
+          : 0) +
         (a.region === 'cn' || a.originalTitle ? 5 : 0)
-      const scoreB =
-        (b.sourceCount ?? 0) * 10 +
+      const bonusB =
+        (b.sourceCount ? Math.min(b.sourceCount, 8) * 10 : 0) +
+        (b.sourceName === 'Our World in Data' || b.sourceName === 'Quanta 科普'
+          ? 25
+          : 0) +
         (b.region === 'cn' || b.originalTitle ? 5 : 0)
-      return scoreB - scoreA || a.rank - b.rank
+      return bonusB - bonusA || a.rank - b.rank
     })[0]
+  }
 
   const leadItem =
-    pickBest(aiItems) ?? pickBest(techItems) ?? pickBest(financeItems)
-  const sideA =
-    (leadItem?.moduleId === 'tech-product'
-      ? pickBest(aiItems)
-      : pickBest(techItems)) ?? techItems[1]
-  const sideB = pickBest(financeItems) ?? pickBest(trendItems)
+    pickFrontpage(financeItems) ??
+    pickFrontpage(funItems) ??
+    pickFrontpage(techItems)
+  const sideA = pickFrontpage(funItems) ?? pickFrontpage(aiItems)
+  const sideB = pickFrontpage(techItems) ?? pickFrontpage(trendItems)
 
   const leadStory = leadItem
     ? {
