@@ -194,16 +194,20 @@ export function FlashcardDeck() {
   const [flippedIds, setFlippedIds] = useState<Record<string, boolean>>({})
   const [mastered, setMastered] = useState<string[]>([])
   const [customCards, setCustomCards] = useState<Flashcard[]>([])
+  const [orderedBuiltin, setOrderedBuiltin] =
+    useState<readonly Flashcard[]>(BUILTIN_FLASHCARDS)
   const [asking, setAsking] = useState(false)
   const [askError, setAskError] = useState('')
 
   useEffect(() => {
+    let masteredIds: string[] = []
     try {
       const rawM = window.localStorage.getItem(MASTERED_KEY)
       if (rawM) {
         const parsed = JSON.parse(rawM)
         if (Array.isArray(parsed)) {
-          setMastered(parsed.filter((x): x is string => typeof x === 'string'))
+          masteredIds = parsed.filter((x): x is string => typeof x === 'string')
+          setMastered(masteredIds)
         }
       }
       const rawC = window.localStorage.getItem(CUSTOM_KEY)
@@ -216,9 +220,23 @@ export function FlashcardDeck() {
     } catch {
       // ignore storage read error
     }
+
+    // 每次进入首页自动随机洗牌，并优先展示尚未掌握的新常识卡
+    const masteredSet = new Set(masteredIds)
+    const unseen = BUILTIN_FLASHCARDS.filter((c) => !masteredSet.has(c.id))
+    const seen = BUILTIN_FLASHCARDS.filter((c) => masteredSet.has(c.id))
+    const shuffle = <T,>(arr: T[]) => {
+      const copy = [...arr]
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1))
+        ;[copy[i], copy[j]] = [copy[j], copy[i]]
+      }
+      return copy
+    }
+    setOrderedBuiltin([...shuffle(unseen), ...shuffle(seen)])
   }, [])
 
-  const allCards = [...customCards, ...BUILTIN_FLASHCARDS]
+  const allCards = [...customCards, ...orderedBuiltin]
   const trimmed = query.trim().toLowerCase()
   const matchedCards = trimmed
     ? allCards.filter((card) =>
