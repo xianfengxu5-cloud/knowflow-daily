@@ -70,18 +70,22 @@ if (!stageRes.ok) {
 const { topicIds, edition, counts } = await stageRes.json()
 console.log('Staged edition:', edition.editionDate, counts, 'total:', topicIds.length)
 
+const priorityIds = Object.values(edition.modules).flatMap((list) =>
+  list.slice(0, 6).map((item) => item.topicId),
+)
+
 const admin = createClient(dbUrl, secret, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
 const { data: existingRows } = await admin
   .from('knowledge_cards')
   .select('topic_id')
-  .in('topic_id', topicIds)
+  .in('topic_id', priorityIds)
   .not('card->reading', 'is', null)
 
 const alreadyReady = new Set((existingRows ?? []).map((r) => r.topic_id))
-const missing = topicIds.filter((id) => !alreadyReady.has(id))
-console.log(`2/3 Prewarming missing briefings: ${missing.length}/${topicIds.length} (already ready: ${alreadyReady.size})`)
+const missing = priorityIds.filter((id) => !alreadyReady.has(id))
+console.log(`2/3 Tiered prewarm (top 6 per module): ${missing.length}/${priorityIds.length} missing (already ready: ${alreadyReady.size}, total edition items: ${topicIds.length})`)
 
 let done = 0
 let failed = 0

@@ -3470,3 +3470,21 @@ p.follow-up-status:not(:empty) {
   font-size: 0.98rem;
   color: var(--ink);
 }
+
+.board-archive-extra {
+  margin-top: 1.15rem;
+  padding-top: 1.15rem;
+  border-top: 1px dashed #cddce6;
+  display: grid;
+  gap: 0.8rem;
+}
+.board-archive-heading {
+  margin: 0;
+  font-size: 0.96rem;
+  color: var(--navy);
+}
+.board-archive-footer {
+  display: flex;
+  justify-content: center;
+  padding-top: 0.4rem;
+}

@@ -882,7 +882,7 @@ export async function readTechProductModule(): Promise<GlobalModuleResult> {
       moduleId: 'tech-product',
       sourceName: '少数派',
       defaultMeta: '数字产品深评',
-      limit: 2,
+      limit: 4,
     }),
     readRssItems({
       url: 'https://www.geekpark.net/rss',
@@ -890,11 +890,11 @@ export async function readTechProductModule(): Promise<GlobalModuleResult> {
       moduleId: 'tech-product',
       sourceName: '极客公园',
       defaultMeta: '前沿科技报道',
-      limit: 2,
+      limit: 4,
     }),
-    readHackerNewsItems(2),
-    readProductHuntItems(1),
-    readGithubTrendingItems(1),
+    readHackerNewsItems(3),
+    readProductHuntItems(2),
+    readGithubTrendingItems(3),
   ])
   const items = interleaveAndReindex(
     [...sspai, ...geekpark],
@@ -917,11 +917,11 @@ export async function readAiResearchModule(): Promise<GlobalModuleResult> {
       moduleId: 'ai-research',
       sourceName: '量子位',
       defaultMeta: 'AI 产业一手',
-      limit: 2,
+      limit: 4,
     }),
-    readJuejinAiItems(2),
-    readHuggingFacePapers(2),
-    readArxivAiPapers(2),
+    readJuejinAiItems(4),
+    readHuggingFacePapers(4),
+    readArxivAiPapers(4),
   ])
   const items = interleaveAndReindex([...qbit, ...juejin], [...hf, ...arxiv])
   return {
@@ -935,10 +935,10 @@ export async function readAiResearchModule(): Promise<GlobalModuleResult> {
 export async function readOfficialFinanceModule(): Promise<GlobalModuleResult> {
   const capturedAt = new Date().toISOString()
   const [govcn, wscn, owid, fred] = await Promise.all([
-    readGovCnItems(2),
-    readWscnItems(2),
-    readOwidItems(2),
-    readFredBlogItems(2),
+    readGovCnItems(4),
+    readWscnItems(4),
+    readOwidItems(4),
+    readFredBlogItems(4),
   ])
   const items = interleaveAndReindex([...govcn, ...wscn], [...fred, ...owid])
   return {
@@ -958,9 +958,9 @@ export async function readTrendDeepdiveModule(): Promise<GlobalModuleResult> {
       moduleId: 'trend-deepdive',
       sourceName: '人人都是产品经理',
       defaultMeta: '产品与产业趋势',
-      limit: 4,
+      limit: 8,
     }),
-    readGoogleTrendsItems(4),
+    readGoogleTrendsItems(8),
   ])
   const items = interleaveAndReindex(woshipm, gtrend)
   return {
@@ -974,7 +974,7 @@ export async function readTrendDeepdiveModule(): Promise<GlobalModuleResult> {
 export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
   const capturedAt = new Date().toISOString()
   const [zhihu, ifanr, gcores, quanta, conversation, aeon] = await Promise.all([
-    readZhihuDailyItems(2),
+    readZhihuDailyItems(3),
     readRssItems({
       url: 'https://www.ifanr.com/feed',
       platform: 'ifanr',
@@ -982,7 +982,7 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
       region: 'cn',
       sourceName: '爱范儿',
       defaultMeta: '新消费与奇趣科技',
-      limit: 2,
+      limit: 3,
     }),
     readRssItems({
       url: 'https://www.gcores.com/rss',
@@ -991,7 +991,7 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
       region: 'cn',
       sourceName: '机核',
       defaultMeta: '科幻与文化通识',
-      limit: 1,
+      limit: 2,
     }),
     readRssItems({
       url: 'https://www.quantamagazine.org/feed/',
@@ -1000,7 +1000,7 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
       region: 'global',
       sourceName: 'Quanta 科普',
       defaultMeta: '顶级科学故事',
-      limit: 2,
+      limit: 3,
     }),
     readAtomItems({
       url: 'https://theconversation.com/global/articles.atom',
@@ -1009,7 +1009,7 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
       region: 'global',
       sourceName: 'The Conversation',
       defaultMeta: '名校学者通俗科普',
-      limit: 2,
+      limit: 3,
     }),
     readRssItems({
       url: 'https://aeon.co/feed.rss',
@@ -1018,7 +1018,7 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
       region: 'global',
       sourceName: 'Aeon 思想',
       defaultMeta: '心理与人文脑洞',
-      limit: 1,
+      limit: 2,
     }),
   ])
   const items = interleaveAndReindex(

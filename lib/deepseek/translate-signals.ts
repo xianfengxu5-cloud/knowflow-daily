@@ -40,7 +40,26 @@ export async function translateSignalBatch(
   const key = process.env.DEEPSEEK_API_KEY?.trim()
   if (!key || items.length === 0) return new Map()
 
-  const batch = items.slice(0, 26)
+  const chunkSize = 22
+  const chunks: TranslatableItem[][] = []
+  for (let i = 0; i < Math.min(items.length, 48); i += chunkSize) {
+    chunks.push(items.slice(i, i + chunkSize))
+  }
+
+  const maps = await Promise.all(
+    chunks.map((chunk) => translateSingleChunk(chunk, key)),
+  )
+  const merged = new Map<string, SignalTranslation>()
+  for (const m of maps) {
+    for (const [id, tr] of m) merged.set(id, tr)
+  }
+  return merged
+}
+
+async function translateSingleChunk(
+  batch: TranslatableItem[],
+  key: string,
+): Promise<Map<string, SignalTranslation>> {
   const batchKey = batch
     .map((item) => item.topicId)
     .sort()
