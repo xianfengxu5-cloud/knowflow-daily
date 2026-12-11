@@ -69,7 +69,9 @@ async function getTopicResearch(
     Promise.all(
       primarySources.map(async (source) => {
         const verified = await readUefaArticle(source.url)
-        const fetched = verified ? { body: verified } : await fetchBody(source.url, key)
+        const fetched = verified
+          ? { body: verified }
+          : await fetchBody(source.url, key)
         const fallbackSnippet =
           sources.find((item) => item.url === source.url)?.snippet?.trim() ?? ''
         return {

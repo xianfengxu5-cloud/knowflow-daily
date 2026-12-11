@@ -68,26 +68,26 @@ export async function saveExternalBoardTopics(
   if (!items.length) return
   const rows = items.map((item) => {
     const tr = translations?.get(item.topicId)
-      const imageUrl =
-        'imageUrl' in item && typeof item.imageUrl === 'string'
-          ? item.imageUrl
-          : undefined
-      return {
-        id: item.topicId,
-        title: item.title,
-        video_url: item.sourceUrl,
-        curated_at: item.capturedAt.slice(0, 10),
-        candidate: {
-          platform: item.platform,
-          summary: item.summary ?? '',
-          sourceUrl: item.sourceUrl,
-          metaLabel: item.metaLabel ?? '',
-          capturedAt: item.capturedAt,
-          ...(imageUrl ? { imageUrl } : {}),
-          ...(tr?.zhTitle ? { zhTitle: tr.zhTitle } : {}),
-          ...(tr?.zhSummary ? { zhSummary: tr.zhSummary } : {}),
-        },
-      }
+    const imageUrl =
+      'imageUrl' in item && typeof item.imageUrl === 'string'
+        ? item.imageUrl
+        : undefined
+    return {
+      id: item.topicId,
+      title: item.title,
+      video_url: item.sourceUrl,
+      curated_at: item.capturedAt.slice(0, 10),
+      candidate: {
+        platform: item.platform,
+        summary: item.summary ?? '',
+        sourceUrl: item.sourceUrl,
+        metaLabel: item.metaLabel ?? '',
+        capturedAt: item.capturedAt,
+        ...(imageUrl ? { imageUrl } : {}),
+        ...(tr?.zhTitle ? { zhTitle: tr.zhTitle } : {}),
+        ...(tr?.zhSummary ? { zhSummary: tr.zhSummary } : {}),
+      },
+    }
   })
   await createAdminClient()
     .from('hot_topics')

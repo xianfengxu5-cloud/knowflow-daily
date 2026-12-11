@@ -57,7 +57,9 @@ async function prewarmOne(topicId) {
   }
 }
 
-console.log('1/3 Staging daily edition (fetching 4 modules + batch translating)...')
+console.log(
+  '1/3 Staging daily edition (fetching 4 modules + batch translating)...',
+)
 const stageRes = await fetch(`${origin}/api/external-boards/refresh`, {
   method: 'POST',
   headers: refreshHeaders,
@@ -68,7 +70,13 @@ if (!stageRes.ok) {
   throw new Error(`Stage failed: HTTP ${stageRes.status}`)
 }
 const { topicIds, edition, counts } = await stageRes.json()
-console.log('Staged edition:', edition.editionDate, counts, 'total:', topicIds.length)
+console.log(
+  'Staged edition:',
+  edition.editionDate,
+  counts,
+  'total:',
+  topicIds.length,
+)
 
 const priorityIds = Object.values(edition.modules).flatMap((list) =>
   list.slice(0, 6).map((item) => item.topicId),
@@ -85,7 +93,9 @@ const { data: existingRows } = await admin
 
 const alreadyReady = new Set((existingRows ?? []).map((r) => r.topic_id))
 const missing = priorityIds.filter((id) => !alreadyReady.has(id))
-console.log(`2/3 Tiered prewarm (top 6 per module): ${missing.length}/${priorityIds.length} missing (already ready: ${alreadyReady.size}, total edition items: ${topicIds.length})`)
+console.log(
+  `2/3 Tiered prewarm (top 6 per module): ${missing.length}/${priorityIds.length} missing (already ready: ${alreadyReady.size}, total edition items: ${topicIds.length})`,
+)
 
 let done = 0
 let failed = 0
@@ -107,7 +117,9 @@ async function worker() {
 }
 
 await Promise.all(Array.from({ length: 4 }, worker))
-console.log(`Prewarm summary: ok=${done}, failed=${failed}, totalReady=${alreadyReady.size + done}/${topicIds.length}`)
+console.log(
+  `Prewarm summary: ok=${done}, failed=${failed}, totalReady=${alreadyReady.size + done}/${topicIds.length}`,
+)
 
 console.log('3/3 Publishing daily edition atomically...')
 const pubRes = await fetch(`${origin}/api/external-boards/refresh`, {

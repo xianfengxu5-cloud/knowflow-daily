@@ -5,7 +5,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
   "media-src 'self' https://*.supabase.co blob: data:",
   `connect-src 'self'${development ? ' ws:' : ''}`,
@@ -13,7 +13,7 @@ const contentSecurityPolicy = [
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self' https://app.netlify.com",
+  "form-action 'self'",
 ].join('; ')
 
 const config: NextConfig = {

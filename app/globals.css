@@ -2880,7 +2880,6 @@ p.follow-up-status:not(:empty) {
   color: white;
 }
 
-
 /* Global First-Hand Signal Toolbox & 4-Module Domain Accents */
 .trend-card-domain[data-domain="科技·产品风向"] {
   background: #e8f0fe;
@@ -3004,7 +3003,6 @@ p.follow-up-status:not(:empty) {
   }
 }
 
-
 /* Dual-Track Region Filter & Bilingual Card Polish */
 .signal-board-body {
   display: grid;
@@ -3085,7 +3083,6 @@ p.follow-up-status:not(:empty) {
   line-height: 1.45;
   word-break: break-word;
 }
-
 
 /* Fun x Rigorous: Flashcard Deck, Fun Commonsense & New Labs */
 .trend-card-domain[data-domain="趣味通识"] {
@@ -3379,7 +3376,6 @@ p.follow-up-status:not(:empty) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
 
 /* Flashcard Search & Inline Article Glossary */
 .flashcard-search-row {
@@ -3684,11 +3680,11 @@ p.follow-up-status:not(:empty) {
   gap: 8px;
 }
 
-.infographic-node[data-tone='amber'] {
+.infographic-node[data-tone="amber"] {
   border-top-color: #d97706;
 }
 
-.infographic-node[data-tone='teal'] {
+.infographic-node[data-tone="teal"] {
   border-top-color: #0d9488;
 }
 
@@ -3711,12 +3707,12 @@ p.follow-up-status:not(:empty) {
   background: #dbeafe;
 }
 
-.infographic-node[data-tone='amber'] .infographic-node-num {
+.infographic-node[data-tone="amber"] .infographic-node-num {
   color: #b45309;
   background: #fef3c7;
 }
 
-.infographic-node[data-tone='teal'] .infographic-node-num {
+.infographic-node[data-tone="teal"] .infographic-node-num {
   color: #0f766e;
   background: #ccfbf1;
 }

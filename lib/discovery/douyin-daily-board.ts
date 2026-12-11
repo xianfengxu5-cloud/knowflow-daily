@@ -27,7 +27,11 @@ export function beijingYesterday(now = new Date()) {
 }
 
 export function getDouyinScheduledRun(now = new Date()) {
-  if (!scheduledUtcHours.has(now.getUTCHours()) || now.getUTCMinutes() < 20 || now.getUTCMinutes() >= 35) {
+  if (
+    !scheduledUtcHours.has(now.getUTCHours()) ||
+    now.getUTCMinutes() < 20 ||
+    now.getUTCMinutes() >= 35
+  ) {
     return undefined
   }
   const slot = new Date(now)
@@ -35,14 +39,20 @@ export function getDouyinScheduledRun(now = new Date()) {
   return { boardDate: beijingYesterday(slot), slot: slot.toISOString() }
 }
 
-export function canRunDouyinSlot(boardDate: string, slot: string, now = new Date()) {
+export function canRunDouyinSlot(
+  boardDate: string,
+  slot: string,
+  now = new Date(),
+) {
   const planned = new Date(slot)
   if (!Number.isFinite(planned.getTime())) return false
-  return getDouyinScheduledRun(planned)?.slot === slot &&
+  return (
+    getDouyinScheduledRun(planned)?.slot === slot &&
     beijingYesterday(now) === boardDate &&
     beijingYesterday(planned) === boardDate &&
     now.getTime() >= planned.getTime() &&
     now.getTime() - planned.getTime() < 15 * 60_000
+  )
 }
 
 export function douyinTopicDate(topicId: string) {

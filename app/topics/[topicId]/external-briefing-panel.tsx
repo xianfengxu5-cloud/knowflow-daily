@@ -13,7 +13,7 @@ export function ExternalBriefingPanel({
   initialCard: SavedKnowledgeCard | null | undefined
   isVideo?: boolean
 }) {
-  const needsPrepare = !initialCard || !initialCard.card.reading
+  const needsPrepare = !initialCard?.card.reading
   return (
     <TopicBriefing
       key={topicId}

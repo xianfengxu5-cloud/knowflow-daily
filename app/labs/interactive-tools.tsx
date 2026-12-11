@@ -325,29 +325,29 @@ function RealHourlyWageLab() {
   )
 }
 
+function calcMortgage(principalWan: number, annualRate: number, yrs: number) {
+  const p = principalWan * 10000
+  const n = yrs * 12
+  const r = annualRate / 100 / 12
+  const monthly = r > 0 ? (p * r * (1 + r) ** n) / ((1 + r) ** n - 1) : p / n
+  const totalInterest = monthly * n - p
+  return {
+    monthly: Math.round(monthly),
+    totalInterestWan: Number((totalInterest / 10000).toFixed(1)),
+  }
+}
+
 function MortgageRateLab() {
   const [loanWan, setLoanWan] = useState(150)
   const [rate, setRate] = useState(3.5)
   const [years, setYears] = useState(30)
 
-  const calc = (principalWan: number, annualRate: number, yrs: number) => {
-    const p = principalWan * 10000
-    const n = yrs * 12
-    const r = annualRate / 100 / 12
-    const monthly = r > 0 ? (p * r * (1 + r) ** n) / ((1 + r) ** n - 1) : p / n
-    const totalInterest = monthly * n - p
-    return {
-      monthly: Math.round(monthly),
-      totalInterestWan: Number((totalInterest / 10000).toFixed(1)),
-    }
-  }
-
   const current = useMemo(
-    () => calc(loanWan, rate, years),
+    () => calcMortgage(loanWan, rate, years),
     [loanWan, rate, years],
   )
   const lower = useMemo(
-    () => calc(loanWan, Math.max(1, rate - 0.5), years),
+    () => calcMortgage(loanWan, Math.max(1, rate - 0.5), years),
     [loanWan, rate, years],
   )
   const savedInterestWan = Number(

@@ -113,7 +113,9 @@ async function main() {
   }
 
   const allItems = Object.values(edition.modules).flat()
-  console.log(`Found ${allItems.length} items in published edition. Fetching og:image...`)
+  console.log(
+    `Found ${allItems.length} items in published edition. Fetching og:image...`,
+  )
 
   // Process in batches of 12
   let found = 0
@@ -131,7 +133,9 @@ async function main() {
       }),
     )
   }
-  console.log(`Resolved authentic cover images for ${found}/${allItems.length} items.`)
+  console.log(
+    `Resolved authentic cover images for ${found}/${allItems.length} items.`,
+  )
 
   // 1. Update published edition snapshot
   const upEdition = await fetch(
@@ -174,7 +178,9 @@ async function main() {
         }),
       )
     }
-    console.log(`Updated ${updatedRows} individual hot_topics rows with imageUrl.`)
+    console.log(
+      `Updated ${updatedRows} individual hot_topics rows with imageUrl.`,
+    )
   }
 }
 
