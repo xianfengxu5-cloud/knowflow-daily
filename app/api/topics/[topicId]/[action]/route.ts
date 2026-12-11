@@ -22,6 +22,7 @@ import {
   readDouyinSnapshotTopic,
   wttSnapshotTopicId,
 } from '../../../../../lib/discovery/douyin-snapshot'
+import { isExternalBoardTopicId } from '../../../../../lib/discovery/external-boards'
 import { evidencePilotTopicId } from '../../../../../lib/discovery/topic-evidence-summary'
 import {
   baiduResearchVersion,
@@ -39,6 +40,7 @@ import {
   runBriefingStage,
 } from '../../../../../lib/supabase/briefing-stage-cache'
 import { readDiscoveredTopic } from '../../../../../lib/supabase/discovered-topics'
+import { readExternalTopic } from '../../../../../lib/supabase/external-topics'
 import {
   readKnowledgeCard,
   type SavedKnowledgeCard,
@@ -245,7 +247,9 @@ export async function GET(
   const { topicId, action } = await params
   if (
     action !== 'prepare' ||
-    (!isBaiduTopicId(topicId) && !readDouyinSnapshotTopic(topicId))
+    (!isBaiduTopicId(topicId) &&
+      !readDouyinSnapshotTopic(topicId) &&
+      !isExternalBoardTopicId(topicId))
   ) {
     return Response.json({ saved: null }, { status: 404 })
   }
@@ -298,12 +302,24 @@ export async function POST(
   const douyin = topicId.startsWith('douyin-')
     ? readDouyinSnapshotTopic(topicId)
     : undefined
+  const isExternal = isExternalBoardTopicId(topicId)
   if (
-    (isBaiduTopicId(topicId) || douyin) &&
+    (isBaiduTopicId(topicId) || douyin || isExternal) &&
     ['prepare', 'expand', 'finish', 'reading'].includes(action)
   ) {
+    const external = isExternal
+      ? await readExternalTopic(topicId).catch(() => undefined)
+      : undefined
     const topic =
-      douyin ?? (await readBaiduTopic(topicId).catch(() => undefined))
+      douyin ??
+      (isExternal
+        ? external
+          ? {
+              title: external.title,
+              boardDate: external.curatedAt,
+            }
+          : external
+        : await readBaiduTopic(topicId).catch(() => undefined))
     if (!topic)
       return Response.json(
         {

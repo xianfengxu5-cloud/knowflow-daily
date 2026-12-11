@@ -27,6 +27,8 @@ export type BaiduBoard = {
 export type LinkedBaiduBoard = {
   trends: (BaiduTrend & {
     topicId: string
+    summary?: string
+    sourceCount?: number
   })[]
   stale: boolean
 }

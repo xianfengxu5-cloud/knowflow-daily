@@ -89,20 +89,20 @@ export function TrendingBoard({
     >
       <div className="trending-header">
         <div className="home-intro">
-          <h2 id="trending-heading">百度实时热搜</h2>
+          <h2 id="trending-heading">百度热搜</h2>
           <p className="trending-status" role="status">
             {capturedAt ? (
               <>
                 {board?.stale
-                  ? '最近一期完整解读 · 榜单采集于 '
-                  : '本期榜单采集于 '}
+                  ? '最近一期完整核对版 · 榜单定格于 '
+                  : '每日一期完整核对版 · 榜单定格于 '}
                 <time dateTime={capturedAt}>
                   {timeInBeijing.format(new Date(capturedAt))}
                 </time>
                 <span>（北京时间）</span>
               </>
             ) : board ? (
-              '首期热搜解读正在后台整理，发布后会自动显示。'
+              '本期热搜解读正在后台整理，发布后会自动显示。'
             ) : (
               '正在读取百度热搜…'
             )}

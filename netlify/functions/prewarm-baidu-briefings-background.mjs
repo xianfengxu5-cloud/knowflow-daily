@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import {
   baiduPrewarmToken,
+  baiduRefreshToken,
   hasBaiduPrewarmToken,
 } from '../../lib/discovery/baidu-refresh-auth.mjs'
 import {
@@ -87,6 +88,10 @@ export default async function prewarmBaiduBriefings(request, context) {
     await prepareDouyinSnapshot(origin, dbUrl, secret)
     return
   }
+  if (input?.board === 'external') {
+    await prepareExternalBoards(origin, dbUrl, secret)
+    return
+  }
   if (input?.board === 'detail') {
     const headers = { 'x-knowflow-prewarm': baiduPrewarmToken(secret) }
     await Promise.all([
@@ -134,6 +139,44 @@ async function prepareDouyinSnapshot(origin, dbUrl, secret) {
   if (error) throw new Error('Could not check saved Douyin briefings')
   const saved = new Set(data.map(({ topic_id }) => topic_id))
   const missing = topicIds.filter((id) => !saved.has(id))
+  if (missing.length) await prepareTopics(origin, secret, missing)
+}
+
+async function prepareExternalBoards(origin, dbUrl, secret) {
+  const refreshUrl = new URL('/api/external-boards/refresh', origin)
+  const response = await fetch(refreshUrl, {
+    method: 'POST',
+    headers: { 'x-knowflow-refresh': baiduRefreshToken(secret) },
+    redirect: 'error',
+    signal: AbortSignal.timeout(25_000),
+  })
+  if (!response.ok) {
+    throw new Error(
+      `External board refresh failed with HTTP ${response.status}`,
+    )
+  }
+  const { topicIds = [] } = await response.json()
+  // 分级预热：外部平台只自动预热「AI 前沿热讯」（量子位 + 掘金），B站与 IT之家改为按需生成并永久缓存
+  const priorityIds = topicIds.filter(
+    (id) => id.startsWith('qbit-') || id.startsWith('juejin-'),
+  )
+  if (!priorityIds.length) return
+
+  const admin = createClient(dbUrl, secret, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const { data, error } = await admin
+    .from('knowledge_cards')
+    .select('topic_id')
+    .in('topic_id', priorityIds)
+    .not('card->reading', 'is', null)
+  if (error) throw new Error('Could not check saved external briefings')
+  const saved = new Set(data.map(({ topic_id }) => topic_id))
+  const missing = priorityIds.filter((id) => !saved.has(id))
+  console.log('External boards prewarm (AI priority only)', {
+    total: priorityIds.length,
+    missing: missing.length,
+  })
   if (missing.length) await prepareTopics(origin, secret, missing)
 }
 

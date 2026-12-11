@@ -3,6 +3,7 @@ import 'server-only'
 import { createHash } from 'node:crypto'
 import type { BaiduTrend, LinkedBaiduBoard } from '../discovery/types'
 import { createAdminClient } from './admin'
+import { readTopicPreviews } from './knowledge-cards'
 import { createClient } from './server'
 
 export function baiduTopicId(title: string) {
@@ -28,12 +29,18 @@ export async function readBaiduBoardSnapshot(): Promise<LinkedBaiduBoard> {
     .rpc('read_published_baidu_edition')
     .abortSignal(AbortSignal.timeout(3_500))
   if (error) throw new Error('暂时无法读取百度榜单快照。')
-  return data
-    ? {
-        trends: data.trends,
-        stale: Date.now() - Date.parse(data.captured_at) >= 7 * 60_000,
-      }
-    : { trends: [], stale: true }
+  if (!data) return { trends: [], stale: true }
+  const trends: LinkedBaiduBoard['trends'] = data.trends
+  const previews = await readTopicPreviews(
+    trends.map(({ topicId }) => topicId),
+  ).catch(() => new Map<string, { summary?: string; sourceCount?: number }>())
+  return {
+    trends: trends.map((trend) => ({
+      ...trend,
+      ...previews.get(trend.topicId),
+    })),
+    stale: Date.now() - Date.parse(data.captured_at) >= 25 * 60 * 60_000,
+  }
 }
 
 export async function saveBoardTopics(

@@ -10,6 +10,34 @@ import { createAdminClient } from './admin'
 import { createClient } from './server'
 
 export type SavedKnowledgeCard = { card: KnowledgeCard; createdAt: string }
+export type TopicPreview = { summary?: string; sourceCount?: number }
+
+export async function readTopicPreviews(
+  topicIds: string[],
+): Promise<Map<string, TopicPreview>> {
+  if (!topicIds.length) return new Map()
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('knowledge_cards')
+    .select('topic_id, card')
+    .in('topic_id', topicIds)
+    .abortSignal(AbortSignal.timeout(3_500))
+  if (error) throw new Error('暂时无法读取已发布的解读。')
+  const previews = new Map<string, TopicPreview>()
+  for (const row of data) {
+    const card = row.card as KnowledgeCard | null
+    const summary =
+      card?.reading?.lead?.text?.trim() ||
+      card?.match?.[0]?.text?.trim() ||
+      undefined
+    const sourceCount =
+      Array.isArray(card?.sources) && card.sources.length > 0
+        ? card.sources.length
+        : undefined
+    previews.set(row.topic_id, { summary, sourceCount })
+  }
+  return previews
+}
 
 export async function readBriefedTopicIds(topicIds: string[]) {
   const supabase = await createClient()
@@ -94,7 +122,7 @@ export async function readTopicEvidence(
     .eq('topic_id', topicId)
     .not('body', 'is', null)
     .order('source_id', { ascending: oldestFirst })
-    .limit(12)
+    .limit(5)
   const { data, error } = await (signal ? query.abortSignal(signal) : query)
   if (error) throw new Error('旧解读的原始资料暂时无法读取。')
   return data ?? []

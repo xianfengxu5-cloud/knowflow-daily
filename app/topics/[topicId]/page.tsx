@@ -6,6 +6,13 @@ import {
   douyinSnapshot,
   readDouyinSnapshotTopic,
 } from '../../../lib/discovery/douyin-snapshot'
+import {
+  bilibiliBoardUrl,
+  isExternalBoardTopicId,
+  ithomeBoardUrl,
+  juejinAiBoardUrl,
+  qbitaiBoardUrl,
+} from '../../../lib/discovery/external-boards'
 import { readLocalTopicPreview } from '../../../lib/discovery/local-topic-visual'
 import {
   isBaiduTopicId,
@@ -13,11 +20,13 @@ import {
 } from '../../../lib/discovery/types'
 import { readBaiduTopic } from '../../../lib/supabase/baidu-topics'
 import { readDiscoveredTopic } from '../../../lib/supabase/discovered-topics'
+import { readExternalTopic } from '../../../lib/supabase/external-topics'
 import { readKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
 import { readSavedEvidenceSummary } from '../../../lib/supabase/topic-evidence-summaries'
 import { readSavedKnowledgeCard } from '../../../lib/supabase/topic-knowledge-cards'
 import { TrendNote } from '../../discover/trend-note'
 import { featuredTopic } from '../../featured-topic'
+import { ExternalBriefingPanel } from './external-briefing-panel'
 import { TopicBriefing } from './topic-briefing'
 
 export default async function DiscoveredTopicPage({
@@ -50,6 +59,13 @@ export default async function DiscoveredTopicPage({
         <article>
           <p className="topic-meta">
             {douyin ? '抖音热榜词条' : '百度热搜词条'}
+            {knowledgeCard
+              ? ' · 精选深度版（含规则知识卡）'
+              : evidenceSummary
+                ? ' · 精选深度版（含多源核查台）'
+                : preview?.visual
+                  ? ' · 精选深度版（含规则理解图）'
+                  : ''}
           </p>
           <h1>{topic.title}</h1>
           {!card ? (
@@ -64,10 +80,11 @@ export default async function DiscoveredTopicPage({
             <TopicBriefing
               key={topicId}
               topicId={topicId}
+              topicTitle={topic.title}
               initialCard={card}
               visual={knowledgeCard ?? preview?.visual}
               evidenceSummary={evidenceSummary ?? preview?.evidenceSummary}
-              autoPrepare={false}
+              autoPrepare={!card.card.reading}
               showPreparationStatus={false}
             />
           )}
@@ -81,6 +98,137 @@ export default async function DiscoveredTopicPage({
                 <a href={featuredTopic.highlightsUrl}>拜仁官方比赛集锦</a>
               </p>
             )}
+          </section>
+        </article>
+      </main>
+    )
+  }
+  if (isExternalBoardTopicId(topicId)) {
+    const [topic, card] = await Promise.all([
+      readExternalTopic(topicId),
+      readKnowledgeCard(topicId).catch(() => undefined),
+    ])
+    if (!topic) notFound()
+    const isBili = topic.platform === 'bilibili'
+    const isAiBoard = topic.platform === 'juejin' || topic.platform === 'qbitai'
+    const bvid = isBili ? topicId.replace(/^bili-/, '') : ''
+    const platformMeta = {
+      bilibili: {
+        backHref: '/#bilibili',
+        backLabel: '返回 B站全站热门',
+        badge: 'B站全站热门',
+        sourceLinkLabel: 'B站原视频链接 ↗',
+        boardLabel: 'B站全站热门总榜 ↗',
+        boardUrl: bilibiliBoardUrl,
+      },
+      ithome: {
+        backHref: '/#ithome',
+        backLabel: '返回 IT之家科技快讯',
+        badge: 'IT之家科技快讯',
+        sourceLinkLabel: 'IT之家原文链接 ↗',
+        boardLabel: 'IT之家官网 ↗',
+        boardUrl: ithomeBoardUrl,
+      },
+      juejin: {
+        backHref: '/#ai-frontier',
+        backLabel: '返回 AI 前沿热讯',
+        badge: '掘金 · AI 热门',
+        sourceLinkLabel: '掘金原文链接 ↗',
+        boardLabel: '掘金 AI 频道 ↗',
+        boardUrl: juejinAiBoardUrl,
+      },
+      qbitai: {
+        backHref: '/#ai-frontier',
+        backLabel: '返回 AI 前沿热讯',
+        badge: '量子位 · AI 最新',
+        sourceLinkLabel: '量子位原文链接 ↗',
+        boardLabel: '量子位官网 ↗',
+        boardUrl: qbitaiBoardUrl,
+      },
+    }[topic.platform]
+
+    return (
+      <main className="shell detail topic-detail">
+        <Link className="back-link" href={platformMeta.backHref}>
+          {platformMeta.backLabel}
+        </Link>
+        <article>
+          <p className="topic-meta">
+            {isAiBoard
+              ? `AI 前沿热讯 · ${platformMeta.badge}`
+              : platformMeta.badge}
+            {topic.metaLabel && !topic.metaLabel.includes(platformMeta.badge)
+              ? ` · ${topic.metaLabel}`
+              : ''}
+          </p>
+          <h1>{topic.title}</h1>
+          {!isBili && !card && topic.summary && (
+            <p className="topic-lede">{topic.summary}</p>
+          )}
+          {isBili && bvid ? (
+            <>
+              <section
+                className="detail-section"
+                aria-labelledby="bili-player-heading"
+              >
+                <h2 id="bili-player-heading">站内原视频</h2>
+                <div className="bili-player-wrap">
+                  <iframe
+                    src={`https://player.bilibili.com/player.html?bvid=${encodeURIComponent(bvid)}&page=1&high_quality=1&danmaku=0&autoplay=0`}
+                    title={topic.title}
+                    allowFullScreen
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                  />
+                </div>
+                <p className="bili-player-note">
+                  <a
+                    href={topic.sourceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    在 B站打开高清原视频 ↗
+                  </a>
+                </p>
+              </section>
+              {topic.summary && (
+                <section
+                  className="briefing-section briefing-card"
+                  aria-labelledby="bili-desc-heading"
+                >
+                  <span className="briefing-eyebrow">视频原片简介</span>
+                  <h2 id="bili-desc-heading">创作者与内容说明</h2>
+                  <p>{topic.summary}</p>
+                </section>
+              )}
+            </>
+          ) : (
+            <ExternalBriefingPanel
+              topicId={topicId}
+              topicTitle={topic.title}
+              initialCard={card}
+              isVideo={false}
+            />
+          )}
+          <section className="detail-section" aria-labelledby="trend-origin">
+            <h2 id="trend-origin">原始出处与榜单来源</h2>
+            <p>
+              <a
+                href={topic.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {platformMeta.sourceLinkLabel}
+              </a>
+              {' · '}
+              <a
+                href={platformMeta.boardUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {platformMeta.boardLabel}
+              </a>
+            </p>
           </section>
         </article>
       </main>
@@ -106,6 +254,7 @@ export default async function DiscoveredTopicPage({
         <TopicBriefing
           key={topicId}
           topicId={topicId}
+          topicTitle={candidate.title}
           initialCard={card}
           background={candidate.why}
           takeaway={candidate.takeaway}

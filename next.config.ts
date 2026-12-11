@@ -8,6 +8,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
   `connect-src 'self'${development ? ' ws:' : ''}`,
+  "frame-src 'self' https://player.bilibili.com",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",
