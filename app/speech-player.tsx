@@ -6,10 +6,10 @@ type VoiceKey = 'yujie' | 'shaonv' | 'qingse' | 'jingying'
 type ToneKey = 'neutral' | 'lively' | 'calm'
 
 const voiceOptions: { key: VoiceKey; label: string }[] = [
-  { key: 'yujie', label: '知性女主播' },
   { key: 'shaonv', label: '清亮女声' },
   { key: 'qingse', label: '青年男声' },
   { key: 'jingying', label: '沉稳男主播' },
+  { key: 'yujie', label: '知性女主播' },
 ]
 
 const toneOptions: { key: ToneKey; label: string }[] = [
@@ -19,7 +19,7 @@ const toneOptions: { key: ToneKey; label: string }[] = [
 ]
 
 const rateOptions = [0.85, 1, 1.25, 1.5] as const
-const PREF_KEY = 'knowflow_tts_pref_v1'
+const PREF_KEY = 'knowflow_tts_pref_v2'
 
 export function SpeechPlayer({
   text,
@@ -33,7 +33,7 @@ export function SpeechPlayer({
   const [state, setState] = useState<'idle' | 'loading' | 'playing' | 'paused'>(
     'idle',
   )
-  const [voice, setVoice] = useState<VoiceKey>('yujie')
+  const [voice, setVoice] = useState<VoiceKey>('shaonv')
   const [tone, setTone] = useState<ToneKey>('neutral')
   const [rate, setRate] = useState<number>(1)
   const [showSettings, setShowSettings] = useState(false)
