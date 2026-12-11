@@ -104,6 +104,8 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
           </span>
           <input
             ref={inputRef}
+            id="home-search-input"
+            name="q"
             className="home-search-input"
             type="text"
             value={query}

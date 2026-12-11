@@ -338,6 +338,8 @@ export function FlashcardDeck() {
         }}
       >
         <input
+          id="glossary-search-input"
+          name="glossaryTerm"
           className="flashcard-search-input"
           type="text"
           value={query}

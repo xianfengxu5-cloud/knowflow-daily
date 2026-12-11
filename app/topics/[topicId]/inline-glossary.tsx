@@ -55,6 +55,8 @@ export function InlineGlossaryLookup() {
         <div className="inline-glossary-body">
           <form className="flashcard-search-row" onSubmit={handleLookup}>
             <input
+              id="inline-glossary-input"
+              name="inlineGlossaryTerm"
               className="flashcard-search-input"
               type="text"
               value={term}
