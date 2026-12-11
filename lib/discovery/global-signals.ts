@@ -33,6 +33,7 @@ export type GlobalSignalItem = {
   title: string
   originalTitle?: string
   summary?: string
+  imageUrl?: string
   sourceUrl: string
   metaLabel?: string
   capturedAt: string
@@ -83,6 +84,57 @@ function extractTag(block: string, tag: string) {
   return match?.[1]?.trim() ?? ''
 }
 
+function normalizeImageUrl(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  let url = decodeEntities(raw).trim()
+  if (url.startsWith('//')) url = `https:${url}`
+  if (url.startsWith('http://')) url = url.replace(/^http:\/\//i, 'https://')
+  if (!/^https:\/\//i.test(url)) return undefined
+  if (
+    /1x1|spacer|pixel|feedburner|doubleclick|scorecardresearch|gravatar|emoji|twemoji|\/avatar\/|\.svg(\?|$)/i.test(
+      url,
+    )
+  ) {
+    return undefined
+  }
+  return url
+}
+
+function extractImageUrl(block: string): string | undefined {
+  const mediaMatch = block.match(
+    /<media:(?:content|thumbnail)[^>]+url=["']([^"']+)["']/i,
+  )
+  if (mediaMatch?.[1]) {
+    const clean = normalizeImageUrl(mediaMatch[1])
+    if (clean) return clean
+  }
+  const enclosureMatch = block.match(
+    /<enclosure[^>]+url=["']([^"']+)["'][^>]*>/i,
+  )
+  if (
+    enclosureMatch?.[1] &&
+    (/image\//i.test(enclosureMatch[0]) ||
+      /\.(?:jpe?g|png|webp|avif)(?:\?|$)/i.test(enclosureMatch[1]))
+  ) {
+    const clean = normalizeImageUrl(enclosureMatch[1])
+    if (clean) return clean
+  }
+  const htPicture = extractTag(block, 'ht:picture')
+  if (htPicture) {
+    const clean = normalizeImageUrl(htPicture)
+    if (clean) return clean
+  }
+  const decoded = decodeEntities(block)
+  const imgMatches = decoded.matchAll(
+    /<img[^>]+(?:data-original|data-src|src)=["']([^"']+)["']/gi,
+  )
+  for (const m of imgMatches) {
+    const clean = normalizeImageUrl(m[1])
+    if (clean) return clean
+  }
+  return undefined
+}
+
 function extractAttrLink(block: string) {
   const alt = block.match(
     /<link[^>]+rel=["']alternate["'][^>]+href=["']([^"']+)["']/i,
@@ -127,6 +179,7 @@ async function readRssItems(options: {
           extractTag(block, 'content:encoded'),
         150,
       )
+      const imageUrl = extractImageUrl(block)
       items.push({
         rank: items.length + 1,
         topicId: hashId(options.platform, link),
@@ -136,6 +189,7 @@ async function readRssItems(options: {
         sourceName: options.sourceName,
         title,
         summary,
+        imageUrl,
         sourceUrl: link,
         metaLabel: options.defaultMeta,
         capturedAt,
@@ -176,6 +230,7 @@ async function readAtomItems(options: {
         extractTag(entry, 'summary') || extractTag(entry, 'content'),
         180,
       )
+      const imageUrl = extractImageUrl(entry)
       items.push({
         rank: items.length + 1,
         topicId: hashId(options.platform, link),
@@ -185,6 +240,7 @@ async function readAtomItems(options: {
         sourceName: options.sourceName,
         title,
         summary,
+        imageUrl,
         sourceUrl: link,
         metaLabel: options.defaultMeta,
         capturedAt,
@@ -199,7 +255,12 @@ async function readAtomItems(options: {
 
 type JuejinRankResponse = {
   data?: {
-    content?: { content_id?: string; title?: string; brief?: string }
+    content?: {
+      content_id?: string
+      title?: string
+      brief?: string
+      cover_image?: string
+    }
     content_counter?: { hot_rank?: number }
   }[]
 }
@@ -234,6 +295,7 @@ async function readJuejinAiItems(limit = 3): Promise<GlobalSignalItem[]> {
         title,
         summary:
           brief || '国内一线 AI 工程师热门实战分享，点击查看站内深度解读。',
+        imageUrl: normalizeImageUrl(entry.content?.cover_image),
         sourceUrl: `https://juejin.cn/post/${id}`,
         metaLabel: hot ? `热度 ${hot}` : 'AI 工程热门',
         capturedAt,
@@ -306,6 +368,7 @@ type WscnFlowResponse = {
         title?: string
         content_short?: string
         uri?: string
+        image_uri?: string
       }
     }[]
   }
@@ -343,6 +406,7 @@ async function readWscnItems(limit = 3): Promise<GlobalSignalItem[]> {
         sourceName: '华尔街见闻',
         title,
         summary: summary || '华尔街见闻全球宏观与资本市场一线深度要闻。',
+        imageUrl: normalizeImageUrl(r.image_uri),
         sourceUrl: link,
         metaLabel: '宏观财经要闻',
         capturedAt,
@@ -356,7 +420,13 @@ async function readWscnItems(limit = 3): Promise<GlobalSignalItem[]> {
 }
 
 type ZhihuDailyResponse = {
-  stories?: { id?: number; title?: string; url?: string; hint?: string }[]
+  stories?: {
+    id?: number
+    title?: string
+    url?: string
+    hint?: string
+    images?: string[]
+  }[]
 }
 
 async function readZhihuDailyItems(limit = 2): Promise<GlobalSignalItem[]> {
@@ -388,6 +458,7 @@ async function readZhihuDailyItems(limit = 2): Promise<GlobalSignalItem[]> {
         summary: story.hint
           ? `知乎趣味科普与深度问答（${story.hint}），1 分钟涨点真姿势。`
           : '知乎趣味科普与深度问答，1 分钟看懂背后的有趣原理。',
+        imageUrl: normalizeImageUrl(story.images?.[0]),
         sourceUrl: link,
         metaLabel: '趣味科普问答',
         capturedAt,
@@ -512,6 +583,7 @@ async function readProductHuntItems(limit = 2): Promise<GlobalSignalItem[]> {
         summary:
           summary ||
           'Product Hunt 今日新上线产品，点击查看中文产品定位与机制拆解。',
+        imageUrl: extractImageUrl(entry),
         sourceUrl: link,
         metaLabel: '海外新品首发',
         capturedAt,
@@ -568,6 +640,7 @@ async function readGithubTrendingItems(limit = 2): Promise<GlobalSignalItem[]> {
         sourceName: 'GitHub Trending',
         title: `${repo.full_name}${desc ? `：${desc.slice(0, 60)}` : ''}`,
         summary: desc || `GitHub 近期暴涨开源项目，已收获 ${starLabel}。`,
+        imageUrl: `https://opengraph.githubassets.com/1/${repo.full_name}`,
         sourceUrl: repo.html_url,
         metaLabel: [repo.language, starLabel].filter(Boolean).join(' · '),
         capturedAt,
@@ -590,6 +663,7 @@ type HfDailyPaperEntry = {
   }
   title?: string
   summary?: string
+  thumbnail?: string
 }
 
 async function readHuggingFacePapers(limit = 3): Promise<GlobalSignalItem[]> {
@@ -624,6 +698,9 @@ async function readHuggingFacePapers(limit = 3): Promise<GlobalSignalItem[]> {
         sourceName: 'Hugging Face',
         title,
         summary,
+        imageUrl:
+          normalizeImageUrl(entry.thumbnail) ??
+          `https://cdn-thumbnails.huggingface.co/social-thumbnails/papers/${paperId}.png`,
         sourceUrl: `https://huggingface.co/papers/${paperId}`,
         metaLabel:
           upvotes > 0 ? `${upvotes} Upvotes · Daily Paper` : 'Daily Paper',

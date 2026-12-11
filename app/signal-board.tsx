@@ -14,6 +14,7 @@ export type SignalCardItem = {
   title: string
   originalTitle?: string
   summary?: string
+  imageUrl?: string
   sourceCount?: number
   metaLabel?: string
 }

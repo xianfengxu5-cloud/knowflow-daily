@@ -16,6 +16,7 @@ export type PublishedSignalItem = {
   title: string
   originalTitle?: string
   summary?: string
+  imageUrl?: string
   sourceUrl: string
   metaLabel?: string
 }
@@ -59,7 +60,7 @@ export async function publishDailyEdition(
       {
         id: DAILY_EDITION_ID,
         title: `KnowFlow 昨日一手日刊 · ${edition.editionDate}`,
-        video_url: 'https://knowflow-training-camp.netlify.app/',
+        video_url: 'https://knowflow-daily.xianfengxu5.workers.dev/',
         curated_at: edition.publishedAt.slice(0, 10),
         candidate: edition,
       },
@@ -86,6 +87,7 @@ export function buildPublishedItem(
     title: useChinese && zhTitle ? zhTitle : item.title,
     originalTitle: useChinese ? item.title : undefined,
     summary: translation?.zhSummary?.trim() || item.summary,
+    imageUrl: item.imageUrl,
     sourceUrl: item.sourceUrl,
     metaLabel: item.metaLabel,
   }

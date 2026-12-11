@@ -1,0 +1,240 @@
+'use client'
+
+import type { CardPoint, KnowledgeCard } from '../lib/deepseek/card'
+
+type ExtractedMetric = {
+  value: string
+  context: string
+  barPercent: number
+}
+
+function shortenClause(text: string, maxLen = 58): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  if (!clean) return ''
+  const firstSentence = clean.split(/[。！？!?；;]/)[0]?.trim() || clean
+  if (firstSentence.length <= maxLen) return firstSentence
+  return `${firstSentence.slice(0, maxLen).trim()}…`
+}
+
+function extractVerifiedMetrics(points: CardPoint[]): ExtractedMetric[] {
+  const metrics: ExtractedMetric[] = []
+  const seenValues = new Set<string>()
+  const pattern =
+    /(\d+(?:\.\d+)?\s*(?:%|倍|亿元|万元|亿美元|万美元|万亿|万|亿|GB|TB|MB|公里|米|分钟|小时|天|岁|人|个百分点))/g
+
+  for (const point of points) {
+    const text = point.text
+    for (const match of text.matchAll(pattern)) {
+      const value = match[1].replace(/\s+/g, '')
+      if (seenValues.has(value)) continue
+      const idx = match.index ?? 0
+      const start = Math.max(0, idx - 18)
+      const end = Math.min(text.length, idx + value.length + 22)
+      let snippet = text.slice(start, end).replace(/^[，,、。；;：:\s]+/, '')
+      snippet = snippet.replace(/[，,、。；;：:\s]+$/, '')
+      if (snippet.length < 6) continue
+
+      let barPercent = 65
+      const numMatch = value.match(/(\d+(?:\.\d+)?)/)
+      const num = numMatch ? Number.parseFloat(numMatch[1]) : 50
+      if (value.includes('%')) {
+        barPercent = Math.max(12, Math.min(100, Math.round(num)))
+      } else if (value.includes('倍')) {
+        barPercent = Math.max(20, Math.min(100, Math.round(num * 18)))
+      } else {
+        barPercent = Math.max(
+          28,
+          Math.min(92, 35 + ((metrics.length * 19 + Math.round(num)) % 55)),
+        )
+      }
+
+      seenValues.add(value)
+      metrics.push({ value, context: snippet, barPercent })
+      if (metrics.length >= 3) return metrics
+    }
+  }
+  return metrics
+}
+
+export function TopicVisualInfographic({
+  card,
+  domain,
+}: {
+  card: KnowledgeCard
+  domain: string
+}) {
+  const allPoints: CardPoint[] = [
+    ...(card.reading?.lead ? [card.reading.lead] : []),
+    ...(card.reading?.paragraphs ?? []),
+    ...card.match,
+    ...card.qualification,
+    ...card.claim,
+  ]
+
+  const step1 = shortenClause(
+    card.reading?.lead?.text ?? card.match[0]?.text ?? '',
+    62,
+  )
+  const step2 = shortenClause(
+    card.qualification[0]?.text ??
+      card.reading?.paragraphs[0]?.text ??
+      card.match[1]?.text ??
+      '',
+    62,
+  )
+  const step3 = shortenClause(
+    card.claim[0]?.text ??
+      card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
+      card.match[card.match.length - 1]?.text ??
+      '',
+    62,
+  )
+
+  const stages = [
+    {
+      num: '01',
+      tag: '发生了什么',
+      tone: 'blue',
+      text: step1,
+      icon: (
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <circle
+            cx="12"
+            cy="12"
+            r="9"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          <path
+            d="M12 7v5l3 2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      num: '02',
+      tag: '为什么会这样',
+      tone: 'amber',
+      text: step2,
+      icon: (
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path
+            d="M4 12h4l3-7 4 14 3-7h2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+    },
+    {
+      num: '03',
+      tag: '普通人看懂什么',
+      tone: 'teal',
+      text: step3,
+      icon: (
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+          <path
+            d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ),
+    },
+  ].filter((stage, idx, arr) => {
+    if (!stage.text) return false
+    return arr.findIndex((item) => item.text === stage.text) === idx
+  })
+
+  const metrics = extractVerifiedMetrics(allPoints)
+
+  if (stages.length < 2 && metrics.length < 2) return null
+
+  return (
+    <section
+      className="visual-infographic"
+      data-domain={domain}
+      aria-label="一图看懂本篇核心逻辑"
+    >
+      <div className="visual-infographic-head">
+        <div>
+          <span className="visual-infographic-eyebrow">
+            🗺️ 一图看懂 · 视觉拆解卡
+          </span>
+          <h2>3 步理清来龙去脉</h2>
+        </div>
+        <span className="visual-infographic-badge">
+          {metrics.length >= 2 ? '逻辑图 + 关键数据' : '因果机制图'}
+        </span>
+      </div>
+
+      {stages.length >= 2 && (
+        <div className="infographic-flow">
+          {stages.map((stage, index) => (
+            <div key={stage.num} className="infographic-flow-item">
+              <div className="infographic-node" data-tone={stage.tone}>
+                <div className="infographic-node-top">
+                  <span className="infographic-node-num">{stage.num}</span>
+                  <span className="infographic-node-icon">{stage.icon}</span>
+                  <strong className="infographic-node-tag">{stage.tag}</strong>
+                </div>
+                <p className="infographic-node-text">{stage.text}</p>
+              </div>
+              {index < stages.length - 1 && (
+                <div className="infographic-connector" aria-hidden="true">
+                  <svg viewBox="0 0 28 24" width="24" height="20">
+                    <path
+                      d="M2 12h20m-6-6 6 6-6 6"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {metrics.length >= 2 && (
+        <div className="infographic-metrics">
+          <div className="infographic-metrics-title">
+            <span>📊 报道里的关键数字一眼看清</span>
+          </div>
+          <div className="infographic-metrics-grid">
+            {metrics.map((metric) => (
+              <div key={metric.value} className="infographic-metric-card">
+                <div className="infographic-metric-top">
+                  <strong className="infographic-metric-val">
+                    {metric.value}
+                  </strong>
+                </div>
+                <div className="infographic-metric-track" aria-hidden="true">
+                  <div
+                    className="infographic-metric-fill"
+                    style={{ width: `${metric.barPercent}%` }}
+                  />
+                </div>
+                <p className="infographic-metric-ctx">{metric.context}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
+  )
+}

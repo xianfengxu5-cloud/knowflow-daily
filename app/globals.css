@@ -3488,3 +3488,339 @@ p.follow-up-status:not(:empty) {
   justify-content: center;
   padding-top: 0.4rem;
 }
+
+/* =========================================================
+   方案 A + B：原文真实配图 & 一图看懂视觉信息图
+   ========================================================= */
+
+.article-hero-figure {
+  margin: 18px 0 22px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f8fafc;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.article-hero-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 420px;
+  overflow: hidden;
+  background: #e2e8f0;
+}
+
+.article-hero-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.article-hero-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.82rem;
+  color: #475569;
+  background: #ffffff;
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.article-hero-caption a {
+  color: #1d4ed8;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.article-hero-caption a:hover {
+  text-decoration: underline;
+}
+
+.frontpage-hero-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 210px;
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 10px 0 12px;
+  background: #e2e8f0;
+}
+
+.frontpage-side-card .frontpage-hero-media {
+  max-height: 132px;
+  margin: 8px 0 10px;
+}
+
+.frontpage-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.frontpage-lead:hover .frontpage-hero-media img,
+.frontpage-side-card:hover .frontpage-hero-media img {
+  transform: scale(1.02);
+}
+
+.frontpage-hero-caption {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(4px);
+}
+
+.trend-card-body-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.trend-card-copy {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.trend-card-thumb {
+  flex: 0 0 88px;
+  width: 88px;
+  height: 64px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: #f1f5f9;
+  margin-top: 2px;
+}
+
+.trend-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 一图看懂 · 视觉拆解卡（对标 Vox + 混知） */
+.visual-infographic {
+  margin: 20px 0 24px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 55%, #f0fdfa 100%);
+  border: 1px solid rgba(37, 99, 235, 0.16);
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+}
+
+.visual-infographic-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.visual-infographic-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1d4ed8;
+  letter-spacing: 0.02em;
+  margin-bottom: 2px;
+}
+
+.visual-infographic-head h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  color: #0f172a;
+}
+
+.visual-infographic-badge {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #0f766e;
+  background: rgba(20, 184, 166, 0.12);
+  border: 1px solid rgba(20, 184, 166, 0.25);
+}
+
+.infographic-flow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+
+.infographic-flow-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.infographic-node {
+  flex: 1 1 auto;
+  height: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-top: 3px solid #2563eb;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.infographic-node[data-tone='amber'] {
+  border-top-color: #d97706;
+}
+
+.infographic-node[data-tone='teal'] {
+  border-top-color: #0d9488;
+}
+
+.infographic-node-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.infographic-node-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.infographic-node[data-tone='amber'] .infographic-node-num {
+  color: #b45309;
+  background: #fef3c7;
+}
+
+.infographic-node[data-tone='teal'] .infographic-node-num {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+
+.infographic-node-icon {
+  display: inline-flex;
+  color: #475569;
+}
+
+.infographic-node-tag {
+  font-size: 0.82rem;
+  color: #0f172a;
+}
+
+.infographic-node-text {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.infographic-connector {
+  flex: 0 0 auto;
+  color: #2563eb;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.infographic-metrics {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px dashed rgba(15, 23, 42, 0.12);
+}
+
+.infographic-metrics-title {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+
+.infographic-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+}
+
+.infographic-metric-card {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.infographic-metric-val {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: #1d4ed8;
+  line-height: 1.2;
+  margin-bottom: 6px;
+}
+
+.infographic-metric-track {
+  width: 100%;
+  height: 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.infographic-metric-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2563eb, #0d9488);
+}
+
+.infographic-metric-ctx {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: #475569;
+}
+
+@media (max-width: 760px) {
+  .infographic-flow {
+    grid-template-columns: 1fr;
+  }
+
+  .infographic-flow-item {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .infographic-connector {
+    transform: rotate(90deg);
+    padding: 2px 0;
+  }
+
+  .trend-card-thumb {
+    flex: 0 0 74px;
+    width: 74px;
+    height: 54px;
+  }
+}

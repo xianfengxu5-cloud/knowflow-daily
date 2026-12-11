@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { classifyTopicDomain } from '../lib/discovery/categories'
 import type { SignalRegion } from '../lib/discovery/signal-modules'
+import { ArticleHeroImage } from './article-hero-image'
 import { domainAccentIcon } from './visual-covers'
 
 export function TrendList({
@@ -15,6 +16,7 @@ export function TrendList({
     pinned?: boolean
     region?: SignalRegion
     summary?: string
+    imageUrl?: string
     sourceCount?: number
     sourceName?: string
     metaLabel?: string
@@ -32,6 +34,7 @@ export function TrendList({
           pinned,
           region,
           summary,
+          imageUrl,
           sourceCount,
           sourceName,
           metaLabel,
@@ -72,11 +75,22 @@ export function TrendList({
                     <span className="trend-card-sources">{metaLabel}</span>
                   ) : null}
                 </div>
-                <h3 className="trend-card-title">{title}</h3>
-                {originalTitle && originalTitle !== title && (
-                  <p className="trend-card-subtitle">{originalTitle}</p>
-                )}
-                {summary && <p className="trend-card-summary">{summary}</p>}
+                <div className="trend-card-body-row">
+                  <div className="trend-card-copy">
+                    <h3 className="trend-card-title">{title}</h3>
+                    {originalTitle && originalTitle !== title && (
+                      <p className="trend-card-subtitle">{originalTitle}</p>
+                    )}
+                    {summary && <p className="trend-card-summary">{summary}</p>}
+                  </div>
+                  {imageUrl && (
+                    <ArticleHeroImage
+                      src={imageUrl}
+                      alt={title}
+                      variant="thumb"
+                    />
+                  )}
+                </div>
                 <span className="trend-card-cta" aria-hidden="true">
                   {linkLabel} →
                 </span>

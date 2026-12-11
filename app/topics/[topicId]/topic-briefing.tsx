@@ -18,6 +18,7 @@ import {
 import type { SavedKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
 import { SpeechPlayer } from '../../speech-player'
 import { TopicFigure } from '../../topic-figure'
+import { TopicVisualInfographic } from '../../topic-visual-infographic'
 import { InlineGlossaryLookup } from './inline-glossary'
 import { InteractiveLab } from './interactive-lab'
 import { PosterButton } from './poster-button'
@@ -469,6 +470,9 @@ export function TopicBriefing({
         topicId={topicId}
         title={topicTitle || reading?.question || ''}
       />
+      {viewMode === 'article' && (
+        <TopicVisualInfographic card={card} domain={currentDomain} />
+      )}
       {viewMode === 'storyboard' && activeFrame ? (
         <section className="storyboard-card" aria-live="polite">
           <div className="storyboard-top">

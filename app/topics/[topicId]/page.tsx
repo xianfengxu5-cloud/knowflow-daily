@@ -32,6 +32,7 @@ import { readExternalTopic } from '../../../lib/supabase/external-topics'
 import { readKnowledgeCard } from '../../../lib/supabase/knowledge-cards'
 import { readSavedEvidenceSummary } from '../../../lib/supabase/topic-evidence-summaries'
 import { readSavedKnowledgeCard } from '../../../lib/supabase/topic-knowledge-cards'
+import { ArticleHeroImage } from '../../article-hero-image'
 import { TrendNote } from '../../discover/trend-note'
 import { featuredTopic } from '../../featured-topic'
 import { ExternalBriefingPanel } from './external-briefing-panel'
@@ -187,6 +188,15 @@ export default async function DiscoveredTopicPage({
           <h1>{topic.zhTitle ?? topic.title}</h1>
           {topic.zhTitle && topic.zhTitle !== topic.title && (
             <p className="topic-original-title">英文原题：{topic.title}</p>
+          )}
+          {!isBili && topic.imageUrl && (
+            <ArticleHeroImage
+              src={topic.imageUrl}
+              alt={topic.zhTitle ?? topic.title}
+              sourceName={platformMeta.badge}
+              sourceUrl={topic.sourceUrl}
+              variant="detail"
+            />
           )}
           {!isBili && !card && (topic.zhSummary || topic.summary) && (
             <p className="topic-lede">{topic.zhSummary ?? topic.summary}</p>

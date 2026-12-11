@@ -24,6 +24,7 @@ export type SavedExternalTopic = {
   curatedAt: string
   platform: AnyExternalPlatform
   summary?: string
+  imageUrl?: string
   sourceUrl: string
   metaLabel?: string
 }
@@ -67,21 +68,26 @@ export async function saveExternalBoardTopics(
   if (!items.length) return
   const rows = items.map((item) => {
     const tr = translations?.get(item.topicId)
-    return {
-      id: item.topicId,
-      title: item.title,
-      video_url: item.sourceUrl,
-      curated_at: item.capturedAt.slice(0, 10),
-      candidate: {
-        platform: item.platform,
-        summary: item.summary ?? '',
-        sourceUrl: item.sourceUrl,
-        metaLabel: item.metaLabel ?? '',
-        capturedAt: item.capturedAt,
-        ...(tr?.zhTitle ? { zhTitle: tr.zhTitle } : {}),
-        ...(tr?.zhSummary ? { zhSummary: tr.zhSummary } : {}),
-      },
-    }
+      const imageUrl =
+        'imageUrl' in item && typeof item.imageUrl === 'string'
+          ? item.imageUrl
+          : undefined
+      return {
+        id: item.topicId,
+        title: item.title,
+        video_url: item.sourceUrl,
+        curated_at: item.capturedAt.slice(0, 10),
+        candidate: {
+          platform: item.platform,
+          summary: item.summary ?? '',
+          sourceUrl: item.sourceUrl,
+          metaLabel: item.metaLabel ?? '',
+          capturedAt: item.capturedAt,
+          ...(imageUrl ? { imageUrl } : {}),
+          ...(tr?.zhTitle ? { zhTitle: tr.zhTitle } : {}),
+          ...(tr?.zhSummary ? { zhSummary: tr.zhSummary } : {}),
+        },
+      }
   })
   await createAdminClient()
     .from('hot_topics')
@@ -105,6 +111,7 @@ export async function readExternalTopic(
     summary?: string
     zhTitle?: string
     zhSummary?: string
+    imageUrl?: string
     sourceUrl?: string
     metaLabel?: string
   }
@@ -139,6 +146,7 @@ export async function readExternalTopic(
     curatedAt: data.curated_at as string,
     platform,
     summary: candidate.summary?.trim() || undefined,
+    imageUrl: candidate.imageUrl?.trim() || undefined,
     sourceUrl:
       candidate.sourceUrl || (data.video_url as string | null) || fallbackUrl,
     metaLabel: candidate.metaLabel?.trim() || undefined,

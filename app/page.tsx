@@ -26,6 +26,7 @@ import {
   saveExternalBoardTopics,
 } from '../lib/supabase/external-topics'
 import { readTopicPreviews } from '../lib/supabase/knowledge-cards'
+import { ArticleHeroImage } from './article-hero-image'
 import { BoardTabs } from './board-tabs'
 import { featuredTopic } from './featured-topic'
 import { FlashcardDeck } from './flashcard-deck'
@@ -237,7 +238,9 @@ export default async function Home({
     ? {
         topicId: leadItem.topicId,
         badge: `头版头条 · ${leadItem.sourceName}`,
+        sourceName: leadItem.sourceName,
         title: leadItem.title,
+        imageUrl: leadItem.imageUrl,
         summary:
           leadItem.summary ??
           '来自顶级一手信源的前沿信号，点开即可直接阅读 AI 中文深度拆解。',
@@ -252,7 +255,9 @@ export default async function Home({
     .map((item) => ({
       topicId: item.topicId,
       badge: `风向精选 · ${item.sourceName}`,
+      sourceName: item.sourceName,
       title: item.title,
+      imageUrl: item.imageUrl,
       summary: item.summary ?? '点开即读通俗中文拆解、背景机制与一手原件核对。',
       sourceCount: item.sourceCount,
     }))
@@ -360,7 +365,16 @@ export default async function Home({
                       : '昨日一手精选'}
                   </span>
                 </div>
-                <FrontpageCoverArt />
+                {leadStory.imageUrl ? (
+                  <ArticleHeroImage
+                    src={leadStory.imageUrl}
+                    alt={leadStory.title}
+                    sourceName={leadStory.sourceName}
+                    variant="frontpage"
+                  />
+                ) : (
+                  <FrontpageCoverArt />
+                )}
                 <h3>{leadStory.title}</h3>
                 <p>{leadStory.summary}</p>
                 <span className="frontpage-cta">直接阅读中文深度拆解 →</span>
@@ -384,6 +398,14 @@ export default async function Home({
                         </span>
                       ) : null}
                     </div>
+                    {story.imageUrl && (
+                      <ArticleHeroImage
+                        src={story.imageUrl}
+                        alt={story.title}
+                        sourceName={story.sourceName}
+                        variant="frontpage"
+                      />
+                    )}
                     <h3>{story.title}</h3>
                     <p>{story.summary}</p>
                     <span className="frontpage-side-cta">秒开中文拆解 →</span>
