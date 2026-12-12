@@ -79,8 +79,11 @@ const editionDateInBeijing = new Intl.DateTimeFormat('zh-CN', {
   day: 'numeric',
 })
 
-function formatYesterdayEdition() {
-  return editionDateInBeijing.format(new Date(Date.now() - 24 * 60 * 60_000))
+function formatTodayEdition(iso?: string) {
+  const date = iso ? new Date(iso) : new Date()
+  return editionDateInBeijing.format(
+    Number.isNaN(date.getTime()) ? new Date() : date,
+  )
 }
 
 export default async function Home({
@@ -96,7 +99,9 @@ export default async function Home({
   // 优先直接读取 Supabase 已全量预热发布的「昨日一手日刊」，实现整期秒开、零现场等待
   const published = await readPublishedDailyEdition()
 
-  let editionDate = published?.editionDate ?? formatYesterdayEdition()
+  let editionDate = published?.publishedAt
+    ? formatTodayEdition(published.publishedAt)
+    : formatTodayEdition()
   let rawModules: Record<SignalModuleId, PublishedSignalItem[]>
 
   if (published && Array.isArray(published.modules['fun-commonsense'])) {
@@ -138,7 +143,7 @@ export default async function Home({
       )
     }
 
-    editionDate = formatYesterdayEdition()
+    editionDate = formatTodayEdition()
     rawModules = {
       'tech-product': liveModules['tech-product'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),

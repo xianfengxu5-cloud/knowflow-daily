@@ -23,8 +23,8 @@ const editionDateInBeijing = new Intl.DateTimeFormat('zh-CN', {
   day: 'numeric',
 })
 
-function formatYesterdayEdition() {
-  return editionDateInBeijing.format(new Date(Date.now() - 24 * 60 * 60_000))
+function formatTodayEdition() {
+  return editionDateInBeijing.format(new Date())
 }
 
 export async function POST(request: Request) {
@@ -84,7 +84,7 @@ export async function POST(request: Request) {
 
   const nowIso = new Date().toISOString()
   const edition: PublishedDailyEdition = {
-    editionDate: formatYesterdayEdition(),
+    editionDate: formatTodayEdition(),
     capturedAt: nowIso,
     publishedAt: nowIso,
     modules: {
