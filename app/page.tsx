@@ -104,15 +104,18 @@ export default async function Home({
     : formatTodayEdition()
   let rawModules: Record<SignalModuleId, PublishedSignalItem[]>
 
-  if (published && Array.isArray(published.modules['fun-commonsense'])) {
+  if (
+    published &&
+    Array.isArray(published.modules['hot-focus']) &&
+    published.modules['hot-focus'].length > 0
+  ) {
     rawModules = published.modules
   } else {
     const liveModules = await readAllGlobalSignalModules()
     const allLive: GlobalSignalItem[] = [
+      ...liveModules['hot-focus'].items,
       ...liveModules['tech-product'].items,
-      ...liveModules['ai-research'].items,
       ...liveModules['official-finance'].items,
-      ...liveModules['trend-deepdive'].items,
       ...liveModules['fun-commonsense'].items,
     ]
     const allIds = allLive.map(({ topicId }) => topicId)
@@ -145,18 +148,17 @@ export default async function Home({
 
     editionDate = formatTodayEdition()
     rawModules = {
+      'hot-focus': liveModules['hot-focus'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
       'tech-product': liveModules['tech-product'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
-      'ai-research': liveModules['ai-research'].items.map((item) =>
-        buildPublishedItem(item, allTranslations.get(item.topicId)),
-      ),
+      'ai-research': [],
       'official-finance': liveModules['official-finance'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
-      'trend-deepdive': liveModules['trend-deepdive'].items.map((item) =>
-        buildPublishedItem(item, allTranslations.get(item.topicId)),
-      ),
+      'trend-deepdive': [],
       'fun-commonsense': liveModules['fun-commonsense'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
@@ -164,10 +166,9 @@ export default async function Home({
   }
 
   const allTopicIds = [
-    ...rawModules['tech-product'],
-    ...rawModules['ai-research'],
-    ...rawModules['official-finance'],
-    ...rawModules['trend-deepdive'],
+    ...(rawModules['hot-focus'] ?? []),
+    ...(rawModules['tech-product'] ?? []),
+    ...(rawModules['official-finance'] ?? []),
     ...(rawModules['fun-commonsense'] ?? []),
   ].map(({ topicId }) => topicId)
 
@@ -186,58 +187,61 @@ export default async function Home({
       }
     })
 
-  const techItems = enrich(rawModules['tech-product'])
-  const aiItems = enrich(rawModules['ai-research'])
-  const financeItems = enrich(rawModules['official-finance'])
-  const trendItems = enrich(rawModules['trend-deepdive'])
+  const hotItems = enrich(rawModules['hot-focus'] ?? [])
+  const techItems = enrich(rawModules['tech-product'] ?? [])
+  const financeItems = enrich(rawModules['official-finance'] ?? [])
   const funItems = enrich(rawModules['fun-commonsense'] ?? [])
 
-  const itemsByModule = {
+  const itemsByModule: Record<SignalModuleId, ReturnType<typeof enrich>> = {
+    'hot-focus': hotItems,
     'tech-product': techItems,
-    'ai-research': aiItems,
+    'ai-research': [],
     'official-finance': financeItems,
-    'trend-deepdive': trendItems,
+    'trend-deepdive': [],
     'fun-commonsense': funItems,
   }
 
   const totalCount =
-    techItems.length +
-    aiItems.length +
-    financeItems.length +
-    trendItems.length +
-    funItems.length
+    hotItems.length + techItems.length + financeItems.length + funItems.length
 
-  // 1+2 全自动头版：优先挑大众好懂、严谨且有获得感的重磅选题，过滤底层跑分/代码黑话与标题党
+  // 1+2 全自动头版：优先从「今日热议」挑选带实拍图、高关注度的正经大事
   const nicheOrClickbaitRe =
     /llama\.cpp|tok\/s|rtx\s*\d+|200k|cuda|benchmark|strata|实测只快|快\s*\d+\s*倍|quantiz|fp8|bf16/i
-  const pickFrontpage = (list: ReturnType<typeof enrich>) => {
+  const pickFrontpage = (
+    list: ReturnType<typeof enrich>,
+    excludeId?: string,
+  ) => {
     const clean = list.filter(
-      (item) => !nicheOrClickbaitRe.test(`${item.title} ${item.summary ?? ''}`),
+      (item) =>
+        item.topicId !== excludeId &&
+        !nicheOrClickbaitRe.test(`${item.title} ${item.summary ?? ''}`),
     )
     const pool = clean.length > 0 ? clean : list
     return [...pool].sort((a, b) => {
       const bonusA =
-        (a.sourceCount ? Math.min(a.sourceCount, 8) * 10 : 0) +
-        (a.sourceName === 'Our World in Data' || a.sourceName === 'Quanta 科普'
-          ? 25
-          : 0) +
-        (a.region === 'cn' || a.originalTitle ? 5 : 0)
+        (a.imageUrl ? 40 : 0) +
+        (a.sourceCount ? Math.min(a.sourceCount, 8) * 8 : 0) +
+        (a.sourceName === '澎湃新闻' || a.sourceName === '今日头条热榜'
+          ? 20
+          : 0)
       const bonusB =
-        (b.sourceCount ? Math.min(b.sourceCount, 8) * 10 : 0) +
-        (b.sourceName === 'Our World in Data' || b.sourceName === 'Quanta 科普'
-          ? 25
-          : 0) +
-        (b.region === 'cn' || b.originalTitle ? 5 : 0)
+        (b.imageUrl ? 40 : 0) +
+        (b.sourceCount ? Math.min(b.sourceCount, 8) * 8 : 0) +
+        (b.sourceName === '澎湃新闻' || b.sourceName === '今日头条热榜'
+          ? 20
+          : 0)
       return bonusB - bonusA || a.rank - b.rank
     })[0]
   }
 
   const leadItem =
+    pickFrontpage(hotItems) ??
     pickFrontpage(financeItems) ??
-    pickFrontpage(funItems) ??
     pickFrontpage(techItems)
-  const sideA = pickFrontpage(funItems) ?? pickFrontpage(aiItems)
-  const sideB = pickFrontpage(techItems) ?? pickFrontpage(trendItems)
+  const sideA =
+    pickFrontpage(hotItems, leadItem?.topicId) ?? pickFrontpage(financeItems)
+  const sideB =
+    pickFrontpage(techItems, leadItem?.topicId) ?? pickFrontpage(funItems)
 
   const leadStory = leadItem
     ? {
@@ -268,6 +272,7 @@ export default async function Home({
     }))
 
   const moduleDomainMap = {
+    'hot-focus': '官方·财经数据',
     'tech-product': '科技·产品风向',
     'ai-research': 'AI·学术一手',
     'official-finance': '官方·财经数据',
@@ -326,9 +331,6 @@ export default async function Home({
           <p className="home-edition-badge">
             每日早八更新 · {editionDate} 期 · 本期精选 {totalCount} 篇
           </p>
-          <Link className="home-archive-link" href="/archive">
-            📅 翻阅往期归档 →
-          </Link>
         </div>
         <h1>硬核世界，轻松看懂</h1>
         <p className="home-lead">
@@ -350,10 +352,9 @@ export default async function Home({
         {leadStory && (
           <section className="frontpage" aria-labelledby="frontpage-heading">
             <div className="frontpage-head">
-              <h2 id="frontpage-heading">本期头版 · 3 条高信号精选</h2>
+              <h2 id="frontpage-heading">🔥 今日头版 · 3 条必看大事</h2>
               <p>
-                从科技产品、AI 学术、官方财经三大板块自动挑出昨日最值得读的 3
-                条一手动态
+                全网高热国际政经与国内焦点，自动剔除娱乐八卦，2 分钟理性看透
               </p>
             </div>
             <div className="frontpage-grid">
@@ -421,9 +422,9 @@ export default async function Home({
           </section>
         )}
 
-        <FlashcardDeck />
-
         <BoardTabs tabs={boardTabs} />
+
+        <FlashcardDeck />
 
         <section className="labs-strip" aria-labelledby="labs-strip-heading">
           <div className="labs-strip-head">
@@ -484,6 +485,14 @@ export default async function Home({
           </div>
         </section>
       </HomeExplorer>
+      <footer className="home-subtle-footer">
+        <span>轻知 KnowFlow · 每日早八全自动更新</span>
+        <nav aria-label="扩展入口">
+          <Link href="/archive">📅 往期日刊归档</Link>
+          {' · '}
+          <Link href="/explore">🕸️ 新闻知识图谱</Link>
+        </nav>
+      </footer>
     </main>
   )
 }

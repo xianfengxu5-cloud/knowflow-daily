@@ -1,4 +1,5 @@
 export type SignalModuleId =
+  | 'hot-focus'
   | 'tech-product'
   | 'ai-research'
   | 'official-finance'
@@ -8,6 +9,11 @@ export type SignalModuleId =
 export type SignalRegion = 'cn' | 'global'
 
 export type GlobalSignalPlatform =
+  | 'thepaper'
+  | 'toutiao'
+  | 'bdhot'
+  | 'chinanews'
+  | 'bbczh'
   | 'hn'
   | 'ph'
   | 'gh'
@@ -44,48 +50,37 @@ export type SignalModuleMeta = {
 
 export const SIGNAL_MODULES: readonly SignalModuleMeta[] = [
   {
-    id: 'tech-product',
-    icon: '🔧',
-    label: '科技·产品风向',
-    shortLabel: '科技·产品',
+    id: 'hot-focus',
+    icon: '🔥',
+    label: '今日热议',
+    shortLabel: '今日热议',
     description:
-      '国内一线科技产品深评 × 硅谷极客与 GitHub 开源一手信号，全站内深度解读',
-    cnSourcesLabel: '少数派 · 极客公园',
-    globalSourcesLabel: 'Hacker News · Product Hunt · GitHub',
-    accent: '#2563eb',
+      '全网正在讨论的国际政经、国内重磅与社会商业大事——自动过滤明星八卦，用理性三层视角讲透',
+    cnSourcesLabel: '澎湃新闻 · 今日头条 · 百度热搜(去八卦)',
+    globalSourcesLabel: '中新网国际 · BBC 中文',
+    accent: '#dc2626',
   },
   {
-    id: 'ai-research',
+    id: 'tech-product',
     icon: '🤖',
-    label: 'AI·学术一手',
-    shortLabel: 'AI·学术',
+    label: '科技与 AI',
+    shortLabel: '科技·AI',
     description:
-      '国内 AI 产业工程一线 × 全球开源论文预印本，直连源头并输出通俗中文拆解',
-    cnSourcesLabel: '量子位 · 掘金 AI',
-    globalSourcesLabel: 'Hugging Face · arXiv',
-    accent: '#7c3aed',
+      '合并国内科技/AI 一线与硅谷开源前沿，拒绝晦涩黑话，挑普通人也能看懂的硬核进展',
+    cnSourcesLabel: '少数派 · 极客公园 · 量子位 · 掘金 AI',
+    globalSourcesLabel: 'Hacker News · Product Hunt · GitHub · Hugging Face',
+    accent: '#2563eb',
   },
   {
     id: 'official-finance',
     icon: '📊',
-    label: '官方·财经数据',
-    shortLabel: '官方·财经',
+    label: '财经与商业',
+    shortLabel: '财经·商业',
     description:
-      '中国政府网政策与华尔街见闻宏观 × 美联储 FRED 与 Our World in Data 民生大数据',
-    cnSourcesLabel: '中国政府网 · 华尔街见闻',
-    globalSourcesLabel: 'FRED 美联储 · Our World in Data',
+      '宏观政策、资本市场与消费商业风向 × 全球权威经济大数据，看清钱和机会流向哪里',
+    cnSourcesLabel: '华尔街见闻 · 中国政府网 · 人人都是产品经理',
+    globalSourcesLabel: 'Our World in Data · FRED 美联储',
     accent: '#0f766e',
-  },
-  {
-    id: 'trend-deepdive',
-    icon: '📈',
-    label: '趋势·深挖',
-    shortLabel: '趋势·深挖',
-    description:
-      '国内产品与产业趋势深挖 × Google Trends 全球实时飙升词，拒绝娱乐八卦',
-    cnSourcesLabel: '人人都是产品经理',
-    globalSourcesLabel: 'Google Trends 全球飙升',
-    accent: '#ea580c',
   },
   {
     id: 'fun-commonsense',
@@ -93,7 +88,7 @@ export const SIGNAL_MODULES: readonly SignalModuleMeta[] = [
     label: '趣味通识',
     shortLabel: '趣味通识',
     description:
-      '专为初学者和大学生准备：国内外顶级科普、人文脑洞与生活冷知识，好玩又长见识',
+      '国内外顶级科普、人文脑洞与生活冷知识，轻松读完顺手涨点真姿势',
     cnSourcesLabel: '知乎日报 · 爱范儿 · 机核',
     globalSourcesLabel: 'Quanta · The Conversation · Aeon',
     accent: '#16a34a',
@@ -101,11 +96,12 @@ export const SIGNAL_MODULES: readonly SignalModuleMeta[] = [
 ] as const
 
 export const SIGNAL_MODULE_MAP: Record<SignalModuleId, SignalModuleMeta> = {
-  'tech-product': SIGNAL_MODULES[0],
+  'hot-focus': SIGNAL_MODULES[0],
+  'tech-product': SIGNAL_MODULES[1],
   'ai-research': SIGNAL_MODULES[1],
   'official-finance': SIGNAL_MODULES[2],
-  'trend-deepdive': SIGNAL_MODULES[3],
-  'fun-commonsense': SIGNAL_MODULES[4],
+  'trend-deepdive': SIGNAL_MODULES[2],
+  'fun-commonsense': SIGNAL_MODULES[3],
 }
 
 export const GLOBAL_PLATFORM_META: Record<
@@ -119,7 +115,49 @@ export const GLOBAL_PLATFORM_META: Record<
     sourceLinkLabel: string
   }
 > = {
-  // 国内一线（8 大公开稳定顶级源）
+  // 今日热议（去八卦高热时政 / 国际 / 社会商业大事）
+  thepaper: {
+    name: '澎湃新闻',
+    region: 'cn',
+    moduleId: 'hot-focus',
+    boardUrl: 'https://www.thepaper.cn/',
+    boardLabel: '澎湃新闻首页 ↗',
+    sourceLinkLabel: '查看澎湃新闻原文 ↗',
+  },
+  toutiao: {
+    name: '今日头条热榜',
+    region: 'cn',
+    moduleId: 'hot-focus',
+    boardUrl: 'https://www.toutiao.com/',
+    boardLabel: '今日头条热榜 ↗',
+    sourceLinkLabel: '查看头条热榜原话题 ↗',
+  },
+  bdhot: {
+    name: '百度热搜精选',
+    region: 'cn',
+    moduleId: 'hot-focus',
+    boardUrl: 'https://top.baidu.com/board?tab=realtime',
+    boardLabel: '百度热搜实时榜 ↗',
+    sourceLinkLabel: '查看百度热搜原词条 ↗',
+  },
+  chinanews: {
+    name: '中新网国际',
+    region: 'global',
+    moduleId: 'hot-focus',
+    boardUrl: 'https://www.chinanews.com.cn/world/',
+    boardLabel: '中国新闻网国际频道 ↗',
+    sourceLinkLabel: '查看中新网原文 ↗',
+  },
+  bbczh: {
+    name: 'BBC 中文',
+    region: 'global',
+    moduleId: 'hot-focus',
+    boardUrl: 'https://www.bbc.com/zhongwen/simp',
+    boardLabel: 'BBC 中文首页 ↗',
+    sourceLinkLabel: '查看 BBC 中文原文 ↗',
+  },
+
+  // 国内一线（科技 / 财经 / 科普）
   sspai: {
     name: '少数派',
     region: 'cn',
@@ -301,7 +339,7 @@ export const GLOBAL_PLATFORM_META: Record<
 }
 
 export function isGlobalSignalTopicId(id: string) {
-  return /^(hn|ph|gh|sspai|geekpark|hf|arxiv|qbit|juejin|owid|fred|sec|govcn|wscn|gtrend|woshipm|zhihu|ifanr|gcores|quanta|conversation|aeon)-[A-Za-z0-9_.-]{4,32}$/.test(
+  return /^(thepaper|toutiao|bdhot|chinanews|bbczh|hn|ph|gh|sspai|geekpark|hf|arxiv|qbit|juejin|owid|fred|sec|govcn|wscn|gtrend|woshipm|zhihu|ifanr|gcores|quanta|conversation|aeon)-[A-Za-z0-9_.-]{4,32}$/.test(
     id,
   )
 }

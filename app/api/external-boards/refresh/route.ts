@@ -56,10 +56,9 @@ export async function POST(request: Request) {
 
   const modules = await readAllGlobalSignalModules()
   const items = [
+    ...modules['hot-focus'].items,
     ...modules['tech-product'].items,
-    ...modules['ai-research'].items,
     ...modules['official-finance'].items,
-    ...modules['trend-deepdive'].items,
     ...modules['fun-commonsense'].items,
   ]
 
@@ -88,18 +87,17 @@ export async function POST(request: Request) {
     capturedAt: nowIso,
     publishedAt: nowIso,
     modules: {
+      'hot-focus': modules['hot-focus'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
       'tech-product': modules['tech-product'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
-      'ai-research': modules['ai-research'].items.map((item) =>
-        buildPublishedItem(item, allTranslations.get(item.topicId)),
-      ),
+      'ai-research': [],
       'official-finance': modules['official-finance'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
-      'trend-deepdive': modules['trend-deepdive'].items.map((item) =>
-        buildPublishedItem(item, allTranslations.get(item.topicId)),
-      ),
+      'trend-deepdive': [],
       'fun-commonsense': modules['fun-commonsense'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
@@ -110,10 +108,9 @@ export async function POST(request: Request) {
     topicIds: items.map(({ topicId }) => topicId),
     edition,
     counts: {
+      hotFocus: modules['hot-focus'].items.length,
       techProduct: modules['tech-product'].items.length,
-      aiResearch: modules['ai-research'].items.length,
       officialFinance: modules['official-finance'].items.length,
-      trendDeepdive: modules['trend-deepdive'].items.length,
       funCommonsense: modules['fun-commonsense'].items.length,
     },
   })

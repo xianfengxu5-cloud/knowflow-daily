@@ -950,16 +950,259 @@ function interleaveAndReindex(
   return merged.map((item, idx) => ({ ...item, rank: idx + 1 }))
 }
 
+// ---------- 今日热议：去八卦过滤 + 澎湃/头条/百度热搜/中新网国际/BBC中文 ----------
+
+const GOSSIP_OR_NOISE_RE =
+  /明星|绯闻|出轨|恋情|官宣结婚|离婚|生娃|孕肚|综艺|热播剧|大结局|剧透|红毯|路透|穿搭|美妆|星座|选秀|塌房|影帝|影后|粉丝|应援|演唱会|春晚彩排|短剧|狗血|CP|磕糖|打卡|绝美|仙境|颜值|素颜|生图|偶遇|女团|男团|爱豆|网红脸|直播带货翻车|花边/i
+
+function isGossipOrNoise(title: string): boolean {
+  return GOSSIP_OR_NOISE_RE.test(title)
+}
+
+type ThePaperHotResponse = {
+  data?: {
+    hotNews?: {
+      contId?: string
+      name?: string
+      pic?: string
+      pubTime?: string
+      nodeInfo?: { name?: string }
+      tagList?: { tag?: string }[]
+    }[]
+  }
+}
+
+async function readThePaperHotItems(limit = 5): Promise<GlobalSignalItem[]> {
+  const capturedAt = new Date().toISOString()
+  try {
+    const res = await fetch(
+      'https://cache.thepaper.cn/contentapi/wwwIndex/rightSidebar',
+      {
+        next: { revalidate: 1800 },
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        },
+        signal: AbortSignal.timeout(7_000),
+      },
+    )
+    if (!res.ok) return []
+    const json = (await res.json()) as ThePaperHotResponse
+    const items: GlobalSignalItem[] = []
+    for (const row of json.data?.hotNews ?? []) {
+      const id = row.contId?.trim()
+      const title = cleanText(row.name ?? '', 100)
+      if (!id || !title || isGossipOrNoise(title)) continue
+      const tags = (row.tagList ?? [])
+        .map((t) => t.tag)
+        .filter(Boolean)
+        .slice(0, 3)
+        .join(' · ')
+      const column = row.nodeInfo?.name?.trim()
+      items.push({
+        rank: items.length + 1,
+        topicId: `thepaper-${id}`,
+        moduleId: 'hot-focus',
+        platform: 'thepaper',
+        region: 'cn',
+        sourceName: '澎湃新闻',
+        title,
+        summary: tags
+          ? `澎湃深度热榜（${column ? `${column} · ` : ''}${tags}），点击阅读理性三层拆解。`
+          : `澎湃新闻深度热榜${column ? `（${column}）` : ''}，点击阅读来龙去脉与深层分析。`,
+        imageUrl: normalizeImageUrl(row.pic),
+        sourceUrl: `https://www.thepaper.cn/newsDetail_forward_${id}`,
+        metaLabel: column || row.pubTime || '澎湃热榜',
+        capturedAt,
+      })
+      if (items.length >= limit) break
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+type ToutiaoHotResponse = {
+  data?: {
+    ClusterIdStr?: string
+    Title?: string
+    Url?: string
+    HotValue?: string
+    LabelDesc?: string
+    Image?: { url?: string }
+  }[]
+}
+
+async function readToutiaoHotItems(limit = 5): Promise<GlobalSignalItem[]> {
+  const capturedAt = new Date().toISOString()
+  try {
+    const res = await fetch(
+      'https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc',
+      {
+        next: { revalidate: 1800 },
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        },
+        signal: AbortSignal.timeout(7_000),
+      },
+    )
+    if (!res.ok) return []
+    const json = (await res.json()) as ToutiaoHotResponse
+    const items: GlobalSignalItem[] = []
+    for (const row of json.data ?? []) {
+      const id = row.ClusterIdStr?.trim()
+      const title = cleanText(row.Title ?? '', 100)
+      if (!id || !title || isGossipOrNoise(title)) continue
+      const hotNum = Number.parseInt(row.HotValue ?? '0', 10)
+      const hotLabel =
+        hotNum >= 10_000
+          ? `${Math.round(hotNum / 10_000)}万热度`
+          : row.LabelDesc || '全网热议'
+      items.push({
+        rank: items.length + 1,
+        topicId: `toutiao-${id.slice(-16)}`,
+        moduleId: 'hot-focus',
+        platform: 'toutiao',
+        region: 'cn',
+        sourceName: '今日头条热榜',
+        title,
+        summary: `全网高热聚焦（${hotLabel}），已过滤娱乐八卦，点击查看客观事实与理性三层拆解。`,
+        imageUrl: normalizeImageUrl(row.Image?.url),
+        sourceUrl: `https://www.toutiao.com/trending/${id}/`,
+        metaLabel: hotLabel,
+        capturedAt,
+      })
+      if (items.length >= limit) break
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+type BaiduWiseBoardResponse = {
+  data?: {
+    cards?: {
+      content?: {
+        word?: string
+        desc?: string
+        url?: string
+        img?: string
+        hotScore?: string
+        isTop?: boolean
+      }[]
+    }[]
+  }
+}
+
+async function readBaiduHotItems(limit = 4): Promise<GlobalSignalItem[]> {
+  const capturedAt = new Date().toISOString()
+  try {
+    const res = await fetch(
+      'https://top.baidu.com/api/board?platform=wise&tab=realtime',
+      {
+        next: { revalidate: 1800 },
+        headers: {
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        },
+        signal: AbortSignal.timeout(7_000),
+      },
+    )
+    if (!res.ok) return []
+    const json = (await res.json()) as BaiduWiseBoardResponse
+    const rows = json.data?.cards?.[0]?.content ?? []
+    const items: GlobalSignalItem[] = []
+    for (const row of rows) {
+      if (row.isTop) continue
+      const title = cleanText(row.word ?? '', 90)
+      if (!title || isGossipOrNoise(title)) continue
+      const summary = cleanText(row.desc ?? '', 140)
+      const link =
+        row.url && /^https?:\/\//i.test(row.url)
+          ? row.url
+          : `https://www.baidu.com/s?wd=${encodeURIComponent(title)}`
+      items.push({
+        rank: items.length + 1,
+        topicId: hashId('bdhot', title),
+        moduleId: 'hot-focus',
+        platform: 'bdhot',
+        region: 'cn',
+        sourceName: '百度热搜精选',
+        title,
+        summary:
+          summary ||
+          '百度实时热搜高关注话题（已剔除娱乐八卦），点击查看客观背景与理性拆解。',
+        imageUrl: normalizeImageUrl(row.img),
+        sourceUrl: link,
+        metaLabel: '全民热搜精选',
+        capturedAt,
+      })
+      if (items.length >= limit) break
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+export async function readHotFocusModule(): Promise<GlobalModuleResult> {
+  const capturedAt = new Date().toISOString()
+  const [thepaper, toutiao, bdhot, chinanews, bbczh] = await Promise.all([
+    readThePaperHotItems(5),
+    readToutiaoHotItems(5),
+    readBaiduHotItems(4),
+    readRssItems({
+      url: 'https://www.chinanews.com.cn/rss/world.xml',
+      platform: 'chinanews',
+      moduleId: 'hot-focus',
+      region: 'global',
+      sourceName: '中新网国际',
+      defaultMeta: '国际政经要闻',
+      limit: 5,
+    }),
+    readRssItems({
+      url: 'https://feeds.bbci.co.uk/zhongwen/simp/rss.xml',
+      platform: 'bbczh',
+      moduleId: 'hot-focus',
+      region: 'global',
+      sourceName: 'BBC 中文',
+      defaultMeta: '全球视角观察',
+      limit: 3,
+    }),
+  ])
+  const seen = new Set<string>()
+  const dedupe = (list: GlobalSignalItem[]) =>
+    list.filter((item) => {
+      const key = item.title.replace(/[\s\p{P}]/gu, '').slice(0, 10)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+
+  const cnPool = dedupe([...thepaper, ...toutiao, ...bdhot]).slice(0, 10)
+  const globalPool = dedupe([...chinanews, ...bbczh]).slice(0, 6)
+  const items = interleaveAndReindex(cnPool, globalPool)
+  return {
+    moduleId: 'hot-focus',
+    items,
+    capturedAt,
+    failed: items.length === 0,
+  }
+}
+
 export async function readTechProductModule(): Promise<GlobalModuleResult> {
   const capturedAt = new Date().toISOString()
-  const [sspai, geekpark, hn, ph, gh] = await Promise.all([
+  const [sspai, geekpark, qbit, juejin, hn, ph, gh, hf] = await Promise.all([
     readRssItems({
       url: 'https://sspai.com/feed',
       platform: 'sspai',
       moduleId: 'tech-product',
       sourceName: '少数派',
       defaultMeta: '数字产品深评',
-      limit: 4,
+      limit: 2,
     }),
     readRssItems({
       url: 'https://www.geekpark.net/rss',
@@ -967,15 +1210,25 @@ export async function readTechProductModule(): Promise<GlobalModuleResult> {
       moduleId: 'tech-product',
       sourceName: '极客公园',
       defaultMeta: '前沿科技报道',
-      limit: 4,
+      limit: 2,
     }),
-    readHackerNewsItems(3),
+    readRssItems({
+      url: 'https://www.qbitai.com/feed',
+      platform: 'qbit',
+      moduleId: 'tech-product',
+      sourceName: '量子位',
+      defaultMeta: 'AI 产业一手',
+      limit: 2,
+    }),
+    readJuejinAiItems(2),
+    readHackerNewsItems(2),
     readProductHuntItems(2),
-    readGithubTrendingItems(3),
+    readGithubTrendingItems(2),
+    readHuggingFacePapers(2),
   ])
   const items = interleaveAndReindex(
-    [...sspai, ...geekpark],
-    [...hn, ...ph, ...gh],
+    [...qbit, ...geekpark, ...sspai, ...juejin],
+    [...hn, ...ph, ...gh, ...hf],
   )
   return {
     moduleId: 'tech-product',
@@ -1011,13 +1264,24 @@ export async function readAiResearchModule(): Promise<GlobalModuleResult> {
 
 export async function readOfficialFinanceModule(): Promise<GlobalModuleResult> {
   const capturedAt = new Date().toISOString()
-  const [govcn, wscn, owid, fred] = await Promise.all([
-    readGovCnItems(4),
+  const [wscn, govcn, woshipm, owid, fred] = await Promise.all([
     readWscnItems(4),
+    readGovCnItems(2),
+    readRssItems({
+      url: 'https://www.woshipm.com/feed',
+      platform: 'woshipm',
+      moduleId: 'official-finance',
+      sourceName: '人人都是产品经理',
+      defaultMeta: '商业与产品趋势',
+      limit: 2,
+    }),
     readOwidItems(4),
     readFredBlogItems(4),
   ])
-  const items = interleaveAndReindex([...govcn, ...wscn], [...fred, ...owid])
+  const items = interleaveAndReindex(
+    [...wscn, ...govcn, ...woshipm],
+    [...owid, ...fred],
+  )
   return {
     moduleId: 'official-finance',
     items,
@@ -1111,24 +1375,29 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
 }
 
 export async function readAllGlobalSignalModules() {
-  const [
-    techProduct,
-    aiResearch,
-    officialFinance,
-    trendDeepdive,
-    funCommonsense,
-  ] = await Promise.all([
-    readTechProductModule(),
-    readAiResearchModule(),
-    readOfficialFinanceModule(),
-    readTrendDeepdiveModule(),
-    readFunCommonsenseModule(),
-  ])
+  const [hotFocus, techProduct, officialFinance, funCommonsense] =
+    await Promise.all([
+      readHotFocusModule(),
+      readTechProductModule(),
+      readOfficialFinanceModule(),
+      readFunCommonsenseModule(),
+    ])
   return {
+    'hot-focus': hotFocus,
     'tech-product': techProduct,
-    'ai-research': aiResearch,
+    'ai-research': {
+      moduleId: 'ai-research' as const,
+      items: [],
+      capturedAt: techProduct.capturedAt,
+      failed: false,
+    },
     'official-finance': officialFinance,
-    'trend-deepdive': trendDeepdive,
+    'trend-deepdive': {
+      moduleId: 'trend-deepdive' as const,
+      items: [],
+      capturedAt: officialFinance.capturedAt,
+      failed: false,
+    },
     'fun-commonsense': funCommonsense,
   } satisfies Record<SignalModuleId, GlobalModuleResult>
 }

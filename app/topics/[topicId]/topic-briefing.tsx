@@ -437,43 +437,12 @@ export function TopicBriefing({
           )}
         </section>
       )}
-      {storyboardFrames.length >= 2 && (
-        <div
-          className="briefing-mode-bar"
-          role="tablist"
-          aria-label="切换阅读模式"
-        >
-          <button
-            type="button"
-            role="tab"
-            className="briefing-mode-btn"
-            aria-selected={viewMode === 'article'}
-            onClick={() => setViewMode('article')}
-          >
-            📄 完整阅读
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="briefing-mode-btn"
-            aria-selected={viewMode === 'storyboard'}
-            onClick={() => {
-              setViewMode('storyboard')
-              setStoryStep(0)
-            }}
-          >
-            🎬 分镜速读（{storyboardFrames.length} 幕看懂）
-          </button>
-        </div>
-      )}
       <InteractiveLab
         topicId={topicId}
         title={topicTitle || reading?.question || ''}
       />
-      {viewMode === 'article' && (
-        <TopicVisualInfographic card={card} domain={currentDomain} />
-      )}
-      {viewMode === 'storyboard' && activeFrame ? (
+      <TopicVisualInfographic card={card} domain={currentDomain} />
+      {false && activeFrame ? (
         <section className="storyboard-card" aria-live="polite">
           <div className="storyboard-top">
             <span className="storyboard-act">{activeFrame.act}</span>
