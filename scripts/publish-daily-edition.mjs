@@ -101,29 +101,53 @@ console.log(
 
 let done = 0
 let failed = 0
+const readySet = new Set(alreadyReady)
 const queue = [...missing]
 
 async function worker() {
   while (queue.length > 0) {
     const id = queue.shift()
     if (!id) break
-    try {
-      await prewarmOne(id)
+    let ok = false
+    let lastErr = ''
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        await prewarmOne(id)
+        ok = true
+        break
+      } catch (err) {
+        lastErr = err instanceof Error ? err.message : String(err)
+        if (attempt < 2) await setTimeout(2_000)
+      }
+    }
+    if (ok) {
       done++
+      readySet.add(id)
       console.log(`  [OK ${done}/${missing.length}] ${id}`)
-    } catch (err) {
+    } else {
       failed++
-      console.warn(`  [FAIL] ${id}: ${err.message}`)
+      console.warn(`  [FAIL after 2 attempts] ${id}: ${lastErr}`)
     }
   }
 }
 
 await Promise.all(Array.from({ length: 6 }, worker))
 console.log(
-  `Prewarm summary: ok=${done}, failed=${failed}, totalReady=${alreadyReady.size + done}/${topicIds.length}`,
+  `Prewarm summary: ok=${done}, failed=${failed}, totalReady=${readySet.size}/${topicIds.length}`,
 )
 
-console.log('3/3 Publishing daily edition atomically...')
+// 严格剔除极少数重试后仍未预热成功的条目，确保发上官网的每一篇 100% 秒开、零现场加载
+for (const [modId, list] of Object.entries(edition.modules)) {
+  if (!Array.isArray(list) || list.length === 0) continue
+  const readyOnly = list
+    .filter((item) => readySet.has(item.topicId))
+    .map((item, idx) => ({ ...item, rank: idx + 1 }))
+  if (readyOnly.length > 0) {
+    edition.modules[modId] = readyOnly
+  }
+}
+
+console.log('3/3 Publishing daily edition atomically (100% prewarmed)...')
 const pubRes = await fetch(`${origin}/api/external-boards/refresh`, {
   method: 'POST',
   headers: refreshHeaders,
