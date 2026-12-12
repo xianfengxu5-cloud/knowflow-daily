@@ -146,8 +146,9 @@ export function TopicVisualInfographic({
   const step3 =
     aiInfo?.takeaway?.trim() ||
     extractCompleteInsight(
-      card.claim[0]?.text ??
+      card.developments?.[0]?.text ??
         card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
+        card.attention?.points?.[0]?.text ??
         card.match[card.match.length - 1]?.text ??
         '',
       118,
@@ -156,7 +157,7 @@ export function TopicVisualInfographic({
   const stages = [
     {
       num: '01',
-      tag: '发生了什么',
+      tag: '核心事实',
       tone: 'blue',
       text: step1,
       icon: (
@@ -181,7 +182,7 @@ export function TopicVisualInfographic({
     },
     {
       num: '02',
-      tag: '为什么会这样',
+      tag: '背后逻辑',
       tone: 'amber',
       text: step2,
       icon: (
@@ -199,18 +200,26 @@ export function TopicVisualInfographic({
     },
     {
       num: '03',
-      tag: '普通人看懂什么',
+      tag: '关键看点',
       tone: 'teal',
       text: step3,
       icon: (
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path
-            d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5V16h8v-2.5A6 6 0 0 0 12 3z"
+            d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"
             fill="none"
             stroke="currentColor"
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
+          />
+          <circle
+            cx="12"
+            cy="12"
+            r="2.5"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
           />
         </svg>
       ),
