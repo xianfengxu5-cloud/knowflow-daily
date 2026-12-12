@@ -173,7 +173,8 @@ async function readRssItems(options: {
       const link = rawLink.startsWith('http://')
         ? rawLink.replace('http://', 'https://')
         : rawLink
-      if (!title || !/^https?:\/\//i.test(link)) continue
+      if (!title || !/^https?:\/\//i.test(link) || HIRING_OR_SPAM_RE.test(title))
+        continue
       const summary = cleanText(
         extractTag(block, 'description') ||
           extractTag(block, 'content:encoded'),
@@ -225,7 +226,8 @@ async function readAtomItems(options: {
     for (const entry of entries) {
       const title = cleanText(extractTag(entry, 'title'), 120)
       const link = extractAttrLink(entry)
-      if (!title || !/^https?:\/\//i.test(link)) continue
+      if (!title || !/^https?:\/\//i.test(link) || HIRING_OR_SPAM_RE.test(title))
+        continue
       const summary = cleanText(
         extractTag(entry, 'summary') || extractTag(entry, 'content'),
         180,
@@ -770,7 +772,8 @@ async function readOwidItems(limit = 2): Promise<GlobalSignalItem[]> {
     for (const entry of entries) {
       const title = cleanText(extractTag(entry, 'title'), 120)
       const link = extractAttrLink(entry)
-      if (!title || !/^https?:\/\//i.test(link)) continue
+      if (!title || !/^https?:\/\//i.test(link) || HIRING_OR_SPAM_RE.test(title))
+        continue
       const summary = cleanText(
         extractTag(entry, 'summary') || extractTag(entry, 'content'),
         180,
@@ -955,8 +958,32 @@ function interleaveAndReindex(
 const GOSSIP_OR_NOISE_RE =
   /明星|绯闻|出轨|恋情|官宣结婚|离婚|生娃|孕肚|综艺|热播剧|大结局|剧透|红毯|路透|穿搭|美妆|星座|选秀|塌房|影帝|影后|粉丝|应援|演唱会|春晚彩排|短剧|狗血|CP|磕糖|打卡|绝美|仙境|颜值|素颜|生图|偶遇|女团|男团|爱豆|网红脸|直播带货翻车|花边/i
 
+const HIRING_OR_SPAM_RE =
+  /we['’]?re hiring|job opening|hiring:|apply now|join our team|招人啦|招聘|招募|诚聘|运营经理|编辑专员|主仓库镜像|\bmirror\b/i
+
 function isGossipOrNoise(title: string): boolean {
-  return GOSSIP_OR_NOISE_RE.test(title)
+  return GOSSIP_OR_NOISE_RE.test(title) || HIRING_OR_SPAM_RE.test(title)
+}
+
+function titleBigrams(title: string): Set<string> {
+  const clean = title.replace(/[\s\p{P}\p{S}a-zA-Z0-9]+/gu, '')
+  const grams = new Set<string>()
+  for (let i = 0; i < clean.length - 1; i++) {
+    grams.add(clean.slice(i, i + 2))
+  }
+  return grams
+}
+
+function isDuplicateEvent(a: string, b: string): boolean {
+  const ga = titleBigrams(a)
+  const gb = titleBigrams(b)
+  if (ga.size < 3 || gb.size < 3) return a.slice(0, 8) === b.slice(0, 8)
+  let shared = 0
+  for (const g of ga) {
+    if (gb.has(g)) shared++
+  }
+  const minSize = Math.min(ga.size, gb.size)
+  return shared >= 3 && shared / minSize >= 0.35
 }
 
 type ThePaperHotResponse = {
@@ -1173,14 +1200,20 @@ export async function readHotFocusModule(): Promise<GlobalModuleResult> {
       limit: 3,
     }),
   ])
-  const seen = new Set<string>()
-  const dedupe = (list: GlobalSignalItem[]) =>
-    list.filter((item) => {
-      const key = item.title.replace(/[\s\p{P}]/gu, '').slice(0, 10)
-      if (seen.has(key)) return false
-      seen.add(key)
-      return true
-    })
+  // 先把带图的排前面去重，再按原优先级合并，彻底避免同一事件占多个坑位
+  const kept: GlobalSignalItem[] = []
+  const dedupe = (list: GlobalSignalItem[]) => {
+    const out: GlobalSignalItem[] = []
+    for (const item of list) {
+      if (isGossipOrNoise(item.title)) continue
+      if (kept.some((existing) => isDuplicateEvent(existing.title, item.title))) {
+        continue
+      }
+      kept.push(item)
+      out.push(item)
+    }
+    return out
+  }
 
   const cnPool = dedupe([...thepaper, ...toutiao, ...bdhot]).slice(0, 10)
   const globalPool = dedupe([...chinanews, ...bbczh]).slice(0, 6)

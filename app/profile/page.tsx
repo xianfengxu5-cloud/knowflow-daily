@@ -65,7 +65,7 @@ export default function ProfilePage() {
   return (
     <main className="shell home profile-page">
       <Link className="back-link" href="/">
-        返回昨日热点日刊
+        返回今日早报
       </Link>
       <div className="home-intro">
         <p className="home-edition-badge">无需登录 · 本地自动沉淀</p>
@@ -91,7 +91,9 @@ export default function ProfilePage() {
         </div>
         <div className="profile-kpi">
           <span>互动实验室</span>
-          <strong>{hydrated ? profile.labsUsed.length : 0} / 3</strong>
+          <strong>
+            {hydrated ? profile.labsUsed.length : 0} / 7
+          </strong>
           <small>已亲手推演</small>
         </div>
         <div className="profile-kpi">

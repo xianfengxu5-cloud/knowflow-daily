@@ -3,12 +3,12 @@ import type { NextConfig } from 'next'
 const development = process.env.NODE_ENV === 'development'
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${development ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com${development ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' https: data: blob:",
   "font-src 'self' data:",
   "media-src 'self' https://*.supabase.co blob: data:",
-  `connect-src 'self'${development ? ' ws:' : ''}`,
+  `connect-src 'self' https://cloudflareinsights.com${development ? ' ws:' : ''}`,
   "frame-src 'self' https://player.bilibili.com",
   "frame-ancestors 'none'",
   "object-src 'none'",

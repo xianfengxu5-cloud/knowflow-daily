@@ -17,7 +17,8 @@ export function ArticleHeroImage({
 }) {
   const [hidden, setHidden] = useState(false)
 
-  if (!src || hidden) return null
+  const cleanSrc = src?.trim()
+  if (!cleanSrc || hidden) return null
 
   const handleLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget
@@ -31,7 +32,7 @@ export function ArticleHeroImage({
       <div className="trend-card-thumb" aria-hidden="true">
         {/* biome-ignore lint/performance/noImgElement: External RSS cover images use no-referrer hotlink fallback. */}
         <img
-          src={src}
+          src={cleanSrc}
           alt=""
           loading="lazy"
           decoding="async"
@@ -48,7 +49,7 @@ export function ArticleHeroImage({
       <div className="frontpage-hero-media">
         {/* biome-ignore lint/performance/noImgElement: External RSS cover images use no-referrer hotlink fallback. */}
         <img
-          src={src}
+          src={cleanSrc}
           alt={alt}
           loading="eager"
           decoding="async"
@@ -68,7 +69,7 @@ export function ArticleHeroImage({
       <div className="article-hero-frame">
         {/* biome-ignore lint/performance/noImgElement: External RSS cover images use no-referrer hotlink fallback. */}
         <img
-          src={src}
+          src={cleanSrc}
           alt={alt}
           loading="eager"
           decoding="async"

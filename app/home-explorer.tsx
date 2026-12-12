@@ -111,7 +111,7 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜全站新闻、关键词或往期归档…"
+            placeholder="搜全站新闻或关键词…"
             aria-label="搜索站内全部情报解读"
             onFocus={() => setShowFilters(true)}
           />

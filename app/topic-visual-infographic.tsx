@@ -83,10 +83,35 @@ function extractVerifiedMetrics(points: CardPoint[]): ExtractedMetric[] {
       const value = match[1].replace(/\s+/g, '')
       if (seenValues.has(value)) continue
       const idx = match.index ?? 0
-      const start = Math.max(0, idx - 18)
-      const end = Math.min(text.length, idx + value.length + 22)
-      let snippet = text.slice(start, end).replace(/^[，,、。；;：:\s]+/, '')
-      snippet = snippet.replace(/[，,、。；;：:\s]+$/, '')
+      // 按完整分句（句号/问号/感叹号/分号/逗号）边界提取，避免拦腰截断
+      const leftPart = text.slice(0, idx)
+      const rightPart = text.slice(idx + value.length)
+      const leftBreak = Math.max(
+        leftPart.lastIndexOf('。'),
+        leftPart.lastIndexOf('；'),
+        leftPart.lastIndexOf('！'),
+        leftPart.lastIndexOf('？'),
+        leftPart.lastIndexOf('，'),
+      )
+      const start = leftBreak >= 0 ? leftBreak + 1 : 0
+      const rightMatch = rightPart.search(/[。；！？，]/)
+      const end =
+        rightMatch >= 0
+          ? idx + value.length + rightMatch
+          : Math.min(text.length, idx + value.length + 24)
+      let snippet = text.slice(start, end).trim()
+      // 如果单分句太短，往右多带一个分句
+      if (snippet.length < 14 && rightMatch >= 0) {
+        const nextRight = text.slice(end + 1)
+        const nextBreak = nextRight.search(/[。；！？，]/)
+        if (nextBreak > 0 && snippet.length + nextBreak <= 44) {
+          snippet = text.slice(start, end + 1 + nextBreak).trim()
+        }
+      }
+      snippet = snippet.replace(/^[，,、。；;：:\s]+/, '').replace(/[，,、。；;：:\s]+$/, '')
+      if (snippet.length > 48) {
+        snippet = `${snippet.slice(0, 46).trim()}…`
+      }
       if (snippet.length < 6) continue
 
       let barPercent = 65
@@ -242,7 +267,7 @@ export function TopicVisualInfographic({
       <div className="visual-infographic-head">
         <div>
           <span className="visual-infographic-eyebrow">
-            🗺️ 一图看懂 · 视觉拆解卡
+            🗺️ 一图看懂 · 视觉拆解
           </span>
           <h2>3 步理清来龙去脉</h2>
         </div>
