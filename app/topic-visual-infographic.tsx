@@ -17,16 +17,21 @@ function extractCompleteInsight(text: string, maxLen = 118): string {
       clean,
     ]
 
-  const isRhetoricalHook = (s: string) =>
-    /[？?]$/.test(s) &&
-    (s.length <= 34 || /^(?:为什么|为啥|怎么回事|到底|那问题来了|你可能)/.test(s))
+  const isMetaOrFiller = (s: string) =>
+    (/^(?:这组材料|这份资料|这篇报道|目前公开资料|现有材料|公开报道).{0,18}(?:没有|并未|暂未|其实没)/.test(
+      s,
+    ) &&
+      s.length <= 42) ||
+    (/[？?]$/.test(s) &&
+      (s.length <= 36 ||
+        /^(?:为什么|为啥|怎么回事|到底|那问题来了|你可能)/.test(s)))
 
-  // 跳过“为什么这事值得警惕？”这类反问开头，直接拿真正讲干货的陈述句
+  // 跳过反问铺垫句和“这组材料没有报道新事件”这类元说明，直接拿真正讲干货的句子
   let startIdx = 0
   while (
     startIdx < rawSentences.length - 1 &&
-    (isRhetoricalHook(rawSentences[startIdx]) ||
-      rawSentences[startIdx].length < 10)
+    (isMetaOrFiller(rawSentences[startIdx]) ||
+      rawSentences[startIdx].length < 14)
   ) {
     startIdx++
   }
@@ -37,10 +42,10 @@ function extractCompleteInsight(text: string, maxLen = 118): string {
     if (!sentence) continue
     if (!result) {
       result = sentence
-      if (result.length >= 45) break
+      if (result.length >= 52) break
     } else if (result.length + sentence.length <= maxLen) {
       result += sentence
-      if (result.length >= 65) break
+      if (result.length >= 72) break
     } else {
       break
     }
