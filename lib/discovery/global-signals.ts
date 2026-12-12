@@ -1252,7 +1252,7 @@ export async function readHotFocusModule(): Promise<GlobalModuleResult> {
 
 export async function readTechProductModule(): Promise<GlobalModuleResult> {
   const capturedAt = new Date().toISOString()
-  const [sspai, geekpark, qbit, juejin, hn, ph, gh, hf] = await Promise.all([
+  const [sspai, geekpark, qbit, juejin, hn, ph, hf] = await Promise.all([
     readRssItems({
       url: 'https://sspai.com/feed',
       platform: 'sspai',
@@ -1278,14 +1278,13 @@ export async function readTechProductModule(): Promise<GlobalModuleResult> {
       limit: 2,
     }),
     readJuejinAiItems(2),
-    readHackerNewsItems(2),
+    readHackerNewsItems(3),
     readProductHuntItems(2),
-    readGithubTrendingItems(2),
-    readHuggingFacePapers(2),
+    readHuggingFacePapers(3),
   ])
   const items = interleaveAndReindex(
     [...qbit, ...geekpark, ...sspai, ...juejin],
-    [...hn, ...ph, ...gh, ...hf],
+    [...hn, ...ph, ...hf],
   )
   return {
     moduleId: 'tech-product',

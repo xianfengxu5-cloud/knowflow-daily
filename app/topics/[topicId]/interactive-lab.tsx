@@ -307,7 +307,11 @@ export function PowerbankSafetyLab() {
   }
 
   return (
-    <section className="lab-card" aria-labelledby="lab-title-powerbank">
+    <section
+      className="lab-card"
+      id="powerbank-lab"
+      aria-labelledby="lab-title-powerbank"
+    >
       <div className="lab-header">
         <span className="lab-badge">🧪 KnowFlow · 互动知识实验室</span>
         <span className="lab-tag">航空安全规则检测</span>

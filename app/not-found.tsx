@@ -11,7 +11,7 @@ export default function NotFound() {
         </p>
         <div className="not-found-actions">
           <Link className="button" href="/">
-            返回昨日热点日刊
+            返回今日早报
           </Link>
           <Link className="reset-filter-button" href="/explore">
             探索新闻知识图谱 →

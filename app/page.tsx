@@ -376,7 +376,7 @@ export default async function Home({
     ...sideStories.map(
       (story, idx) => `焦点第 ${idx + 2} 条，${story.badge}：${story.title}。`,
     ),
-    `本期五大板块共 ${totalCount} 篇精选已全部就绪，点击任意条目即可轻松看懂。`,
+    `本期共 ${totalCount} 篇精选已全部就绪，点击任意条目即可轻松看懂。`,
   ]
     .filter(Boolean)
     .join(' ')
@@ -425,7 +425,7 @@ export default async function Home({
                   <span className="frontpage-source-pill">
                     {leadStory.sourceCount
                       ? `已核对 ${leadStory.sourceCount} 篇信源`
-                      : '昨日一手精选'}
+                      : '今日一手精选'}
                   </span>
                 </div>
                 {leadStory.imageUrl ? (

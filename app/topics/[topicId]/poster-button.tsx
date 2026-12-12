@@ -88,7 +88,7 @@ export function PosterButton({
     // Masthead
     ctx.fillStyle = '#c6e9fc'
     ctx.font = '700 28px "Microsoft YaHei", "PingFang SC", sans-serif'
-    ctx.fillText('KnowFlow · 昨日热点日刊', 64, 96)
+    ctx.fillText('轻知 KnowFlow · 早八日刊', 64, 96)
 
     const todayLabel = new Intl.DateTimeFormat('zh-CN', {
       timeZone: 'Asia/Shanghai',
@@ -148,11 +148,11 @@ export function PosterButton({
     // Footer
     ctx.fillStyle = 'rgba(198, 233, 252, 0.85)'
     ctx.font = '600 22px system-ui, sans-serif'
-    ctx.fillText('knowflow-training-camp.netlify.app', 64, height - 64)
+    ctx.fillText('knowflowdaily.top', 64, height - 64)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)'
     ctx.font = '500 20px "Microsoft YaHei", "PingFang SC", sans-serif'
     ctx.textAlign = 'right'
-    ctx.fillText('用一条热搜，看懂一个世界运行的规律', width - 64, height - 64)
+    ctx.fillText('硬核世界，轻松看懂', width - 64, height - 64)
 
     const dataUrl = canvas.toDataURL('image/png')
     setPreviewUrl(dataUrl)

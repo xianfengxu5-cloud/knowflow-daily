@@ -128,7 +128,7 @@ export default async function ArchivePage({
   return (
     <main className="shell home">
       <Link className="back-link" href="/">
-        返回昨日热点日刊
+        返回今日早报
       </Link>
       <div className="home-intro">
         <p className="home-edition-badge">

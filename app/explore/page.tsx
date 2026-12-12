@@ -8,7 +8,7 @@ import { createClient } from '../../lib/supabase/server'
 import { type GraphTopicNode, KnowledgeGraphExplorer } from './knowledge-graph'
 
 export const metadata = {
-  title: '知识图谱探索 · KnowFlow',
+  title: '知识图谱探索 · 轻知 KnowFlow',
   description: '通过交互式新闻知识图谱，把碎片热点串联成可复用的常识网络。',
 }
 
@@ -78,7 +78,7 @@ export default async function ExplorePage() {
   return (
     <main className="shell home">
       <Link className="back-link" href="/">
-        返回全球风向首页
+        返回今日早报
       </Link>
       <div className="home-intro">
         <p className="home-edition-badge">从热点到常识 · 交互式图谱</p>

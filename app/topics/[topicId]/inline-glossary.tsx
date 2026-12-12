@@ -39,7 +39,7 @@ export function InlineGlossaryLookup() {
       <div className="inline-glossary-bar">
         <div>
           <strong>🃏 读到不懂的专业词？</strong>
-          <span>不用切出去百度，30 秒用生活比喻给你讲明白</span>
+          <span>不用切出页面到处搜索，30 秒用大白话给你讲明白</span>
         </div>
         <button
           type="button"

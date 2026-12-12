@@ -142,7 +142,7 @@ export default async function DiscoveredTopicPage({
       : {
           bilibili: {
             backHref: '/#boards',
-            backLabel: '返回全球风向首页',
+            backLabel: '返回今日早报',
             badge: 'B站全站热门',
             sourceLinkLabel: 'B站原视频链接 ↗',
             boardLabel: 'B站全站热门总榜 ↗',

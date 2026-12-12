@@ -11,17 +11,33 @@ import {
 import { topicDomains } from '../../lib/discovery/categories'
 
 const labNames: Record<string, { label: string; href: string }> = {
-  'ucl-points': {
-    label: '欧冠积分推演器',
-    href: '/topics/douyin-2026-12-09-5',
+  'token-lens': {
+    label: 'AI Token 透视镜',
+    href: '/labs#token-lab',
+  },
+  'real-salary': {
+    label: '真实时薪计算器',
+    href: '/labs#salary-lab',
+  },
+  'compound-inflation': {
+    label: '复利与通胀模拟器',
+    href: '/labs#compound-lab',
+  },
+  'mortgage-rate': {
+    label: '央行降息房贷模拟器',
+    href: '/labs#mortgage-lab',
   },
   'phone-cost': {
     label: '手机内存涨价模拟器',
-    href: '/topics/baidu-9b8fa1ba8738c830d42a',
+    href: '/labs#phone-cost-lab',
   },
   'powerbank-safety': {
     label: '充电宝航空安全检测器',
-    href: '/topics/baidu-0c310bb4812226415085',
+    href: '/labs#powerbank-lab',
+  },
+  'ucl-points': {
+    label: '欧冠积分推演器',
+    href: '/labs#ucl-lab',
   },
 }
 
@@ -40,10 +56,20 @@ export default function ProfilePage() {
     labsUsed: [],
   })
   const [hydrated, setHydrated] = useState(false)
+  const [masteredCards, setMasteredCards] = useState(0)
 
   useEffect(() => {
     const sync = () => {
       setProfile(loadKnowledgeProfile())
+      try {
+        const raw = window.localStorage.getItem(
+          'knowflow_mastered_flashcards_v1',
+        )
+        const parsed = raw ? JSON.parse(raw) : []
+        setMasteredCards(Array.isArray(parsed) ? parsed.length : 0)
+      } catch {
+        setMasteredCards(0)
+      }
       setHydrated(true)
     }
     sync()
@@ -51,10 +77,8 @@ export default function ProfilePage() {
   }, [])
 
   const totalReads = profile.reads.length
-  const totalQuizzes = profile.quizzes.length
-  const correctQuizzes = profile.quizzes.filter((q) => q.correct).length
-  const accuracy =
-    totalQuizzes > 0 ? Math.round((correctQuizzes / totalQuizzes) * 100) : 0
+  const totalLabs = Object.keys(labNames).length
+  const completedLabs = profile.labsUsed.filter((id) => id in labNames).length
   const domainCounts = topicDomains.map((domain) => ({
     domain,
     count: profile.reads.filter((r) => r.domain === domain).length,
@@ -81,18 +105,14 @@ export default function ProfilePage() {
           <strong>{hydrated ? totalReads : 0} 篇</strong>
         </div>
         <div className="profile-kpi">
-          <span>知识挑战正确率</span>
-          <strong>{hydrated && totalQuizzes > 0 ? `${accuracy}%` : '—'}</strong>
-          <small>
-            {hydrated
-              ? `答对 ${correctQuizzes} / ${totalQuizzes} 题`
-              : '等待挑战'}
-          </small>
+          <span>已掌握闪卡</span>
+          <strong>{hydrated ? masteredCards : 0} 张</strong>
+          <small>零基础白话常识</small>
         </div>
         <div className="profile-kpi">
           <span>互动实验室</span>
           <strong>
-            {hydrated ? profile.labsUsed.length : 0} / 7
+            {hydrated ? completedLabs : 0} / {totalLabs}
           </strong>
           <small>已亲手推演</small>
         </div>

@@ -2,16 +2,16 @@ import Link from 'next/link'
 import { InteractiveLabsSuite } from './interactive-tools'
 
 export const metadata = {
-  title: '趣味互动知识实验室 · KnowFlow',
+  title: '趣味互动知识实验室 · 轻知 KnowFlow',
   description:
-    '零基础大学生也能玩懂世界运行规律：AI Token 透视镜、复利与通胀钱包模拟器，边调参数边涨姿势。',
+    '零基础大学生也能玩懂世界运行规律：7 大互动模拟器，亲手调参数看懂 AI、财经与生活规则。',
 }
 
 export default function LabsPage() {
   return (
     <main className="shell detail">
       <Link className="back-link" href="/">
-        返回昨日一手日刊
+        返回今日早报
       </Link>
       <div className="home-intro">
         <p className="home-edition-badge">

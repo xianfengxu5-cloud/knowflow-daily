@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import { recordLabUsed } from '../../lib/client/knowledge-profile'
 import {
   PhoneCostLab,
   PowerbankSafetyLab,
@@ -43,6 +44,7 @@ function CompoundInflationLab() {
       className="lab-card"
       id="compound-lab"
       aria-labelledby="compound-heading"
+      onPointerDown={() => recordLabUsed('compound-inflation')}
     >
       <div className="lab-head">
         <span className="lab-badge">💰 财经通识 · 复利与通胀推演</span>
@@ -207,6 +209,7 @@ function RealHourlyWageLab() {
       className="lab-card"
       id="salary-lab"
       aria-labelledby="salary-heading"
+      onPointerDown={() => recordLabUsed('real-salary')}
     >
       <div className="lab-head">
         <span className="lab-badge">💼 职场新人 · 真实时薪透视器</span>
@@ -359,6 +362,7 @@ function MortgageRateLab() {
       className="lab-card"
       id="mortgage-lab"
       aria-labelledby="mortgage-heading"
+      onPointerDown={() => recordLabUsed('mortgage-rate')}
     >
       <div className="lab-head">
         <span className="lab-badge">🏠 宏观利率 · 降息省钱模拟器</span>
@@ -527,6 +531,7 @@ function TokenLensLab() {
       className="lab-card"
       id="token-lab"
       aria-labelledby="token-heading"
+      onPointerDown={() => recordLabUsed('token-lens')}
     >
       <div className="lab-head">
         <span className="lab-badge">🤖 AI 入门 · Token 透视镜</span>

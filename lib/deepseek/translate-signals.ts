@@ -19,17 +19,24 @@ const inflightBatches = new Map<
   Promise<Map<string, SignalTranslation>>
 >()
 
+const TRADITIONAL_CHAR_RE =
+  /[說後華間夾傷敵東車發國經學點網體業書馬龍護資洩軌際會時進對與為這來關電開長問動實處現無從進]/u
+
 export function needsChineseTranslation(title: string, summary = '') {
   const hasCjkInTitle = /[\u4e00-\u9fff]/.test(title)
   const asciiTitle = title.replace(/[^A-Za-z0-9]/g, '').length
   const titleNeeds =
-    !hasCjkInTitle || asciiTitle / Math.max(title.length, 1) > 0.55
+    !hasCjkInTitle ||
+    asciiTitle / Math.max(title.length, 1) > 0.55 ||
+    TRADITIONAL_CHAR_RE.test(title)
 
   const hasCjkInSummary = /[\u4e00-\u9fff]/.test(summary)
   const asciiSummary = summary.replace(/[^A-Za-z0-9]/g, '').length
   const summaryNeeds =
     summary.length > 0 &&
-    (!hasCjkInSummary || asciiSummary / Math.max(summary.length, 1) > 0.55)
+    (!hasCjkInSummary ||
+      asciiSummary / Math.max(summary.length, 1) > 0.55 ||
+      TRADITIONAL_CHAR_RE.test(summary))
 
   return titleNeeds || summaryNeeds
 }
