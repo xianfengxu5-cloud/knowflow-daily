@@ -3657,7 +3657,7 @@ p.follow-up-status:not(:empty) {
 
 .infographic-flow {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
   align-items: stretch;
 }
@@ -4037,4 +4037,74 @@ p.follow-up-status:not(:empty) {
 
 .profile-domain-name {
   white-space: nowrap;
+}
+
+/* 双模式阅读切换（🎈 白话易懂版 ⇄ 📑 严谨专业版） */
+.reading-style-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.65rem 0.9rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1px solid #dbe4ee;
+}
+
+.reading-style-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.reading-style-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #13384d;
+  letter-spacing: 0.02em;
+}
+
+.reading-style-hint {
+  font-size: 0.78rem;
+  color: #64748b;
+}
+
+.reading-style-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.22rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+}
+
+.reading-style-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 0.84rem;
+  font-weight: 650;
+  padding: 0.36rem 0.85rem;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.reading-style-btn[aria-selected='true'] {
+  background: #13384d;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(19, 56, 77, 0.22);
+}
+
+.briefing-limits-title {
+  display: block;
+  font-size: 0.88rem;
+  color: #9a3412;
+  margin-bottom: 0.45rem;
 }

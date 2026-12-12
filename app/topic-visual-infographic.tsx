@@ -18,23 +18,27 @@ function extractCompleteInsight(text: string, maxLen = 118): string {
     ]
 
   const isMetaOrFiller = (s: string) =>
-    (/^(?:这组材料|这份资料|这篇报道|目前公开资料|现有材料|公开报道).{0,18}(?:没有|并未|暂未|其实没)/.test(
+    /(?:没有看到|没有提及|没有详细说明|材料里没有|现有材料|暂未看到|缺一手文书|未提供|尚未披露|第\s*\d+\s*条)/.test(
+      s,
+    ) ||
+    (/^(?:这组材料|这份资料|这篇报道|目前公开资料|公开报道|唯一直接谈).{0,22}(?:没有|并未|暂未|其实没|第\s*\d+\s*条)/.test(
       s,
     ) &&
-      s.length <= 42) ||
+      s.length <= 60) ||
     (/[？?]$/.test(s) &&
       (s.length <= 36 ||
         /^(?:为什么|为啥|怎么回事|到底|那问题来了|你可能)/.test(s)))
 
-  // 跳过反问铺垫句和“这组材料没有报道新事件”这类元说明，直接拿真正讲干货的句子
+  // 跳过反问铺垫句和“材料里没写/没看到原文”这类元说明，直接拿真正讲干货的句子
   let startIdx = 0
   while (
-    startIdx < rawSentences.length - 1 &&
+    startIdx < rawSentences.length &&
     (isMetaOrFiller(rawSentences[startIdx]) ||
       rawSentences[startIdx].length < 14)
   ) {
     startIdx++
   }
+  if (startIdx >= rawSentences.length) return ''
 
   let result = ''
   for (let i = startIdx; i < rawSentences.length; i++) {
@@ -51,8 +55,29 @@ function extractCompleteInsight(text: string, maxLen = 118): string {
     }
   }
 
+  const stripUnclosedTail = (s: string) => {
+    let out = s
+    const lastOpenCn = out.lastIndexOf('（')
+    if (lastOpenCn > out.lastIndexOf('）')) {
+      out = out.slice(0, lastOpenCn).trim()
+    }
+    const lastOpenEn = out.lastIndexOf('(')
+    if (lastOpenEn > out.lastIndexOf(')')) {
+      out = out.slice(0, lastOpenEn).trim()
+    }
+    const openQuotes = (out.match(/“/g) ?? []).length
+    const closeQuotes = (out.match(/”/g) ?? []).length
+    if (openQuotes > closeQuotes) {
+      const idx = out.lastIndexOf('“')
+      if (idx > 12) out = out.slice(0, idx).trim()
+    }
+    return out.replace(/[，,、：:；;\s]+$/, '')
+  }
+
   const cleanLead = (s: string) =>
-    s.replace(/^(?:因为|所以|不过|但是|而且|另外|其实)[，,：:\s]*/, '').trim()
+    stripUnclosedTail(
+      s.replace(/^(?:因为|所以|不过|但是|而且|另外|其实)[，,：:\s]*/, '').trim(),
+    )
 
   if (result.length <= maxLen) {
     const normalized = cleanLead(result)
@@ -82,6 +107,13 @@ function extractVerifiedMetrics(points: CardPoint[]): ExtractedMetric[] {
     for (const match of text.matchAll(pattern)) {
       const value = match[1].replace(/\s+/g, '')
       if (seenValues.has(value)) continue
+      // 过滤掉无量级感的小数字（如 1分钟、2小时、1天、2人）
+      if (
+        /^\d+(?:分钟|小时|天|岁|人)$/.test(value) &&
+        Number.parseInt(value, 10) <= 5
+      ) {
+        continue
+      }
       const idx = match.index ?? 0
       // 按完整分句（句号/问号/感叹号/分号/逗号）边界提取，避免拦腰截断
       const leftPart = text.slice(0, idx)
@@ -112,6 +144,15 @@ function extractVerifiedMetrics(points: CardPoint[]): ExtractedMetric[] {
       if (snippet.length > 48) {
         snippet = `${snippet.slice(0, 46).trim()}…`
       }
+      // 清理末尾未闭合的括号或引号
+      if (snippet.lastIndexOf('（') > snippet.lastIndexOf('）')) {
+        snippet = snippet.slice(0, snippet.lastIndexOf('（')).trim()
+      }
+      if ((snippet.match(/“/g) ?? []).length > (snippet.match(/”/g) ?? []).length) {
+        const qIdx = snippet.lastIndexOf('“')
+        if (qIdx > 10) snippet = snippet.slice(0, qIdx).trim()
+      }
+      snippet = snippet.replace(/[，,、：:；;\s]+$/, '')
       if (snippet.length < 6) continue
 
       let barPercent = 65
@@ -168,25 +209,15 @@ export function TopicVisualInfographic({
         '',
       118,
     )
-  const limitHint = (() => {
-    const usefulLimits = (card.limits ?? [])
-      .map((s) => s.trim())
-      .filter((s) => s.length >= 12)
-      .slice(0, 2)
-    if (!usefulLimits.length) return ''
-    const joined = usefulLimits.join('')
-    return joined.length <= 118 ? joined : usefulLimits[0]
-  })()
+  const lastReadingParagraph =
+    card.reading && card.reading.paragraphs.length >= 2
+      ? card.reading.paragraphs[card.reading.paragraphs.length - 1]?.text
+      : undefined
 
   const step3 =
     aiInfo?.takeaway?.trim() ||
     extractCompleteInsight(
-      card.developments?.[0]?.text ??
-        (limitHint || undefined) ??
-        card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
-        card.attention?.points?.[0]?.text ??
-        card.match[card.match.length - 1]?.text ??
-        '',
+      card.developments?.[0]?.text ?? lastReadingParagraph ?? '',
       118,
     )
 
@@ -280,7 +311,7 @@ export function TopicVisualInfographic({
           <span className="visual-infographic-eyebrow">
             🗺️ 一图看懂 · 视觉拆解
           </span>
-          <h2>3 步理清来龙去脉</h2>
+          <h2>{stages.length} 步理清来龙去脉</h2>
         </div>
         <span className="visual-infographic-badge">
           {metrics.length >= 2 ? '逻辑图 + 关键数据' : '因果机制图'}

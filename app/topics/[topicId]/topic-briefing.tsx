@@ -5,6 +5,7 @@ import { recordTopicRead } from '../../../lib/client/knowledge-profile'
 import type { CardPoint } from '../../../lib/deepseek/card'
 import { classifyTopicDomain } from '../../../lib/discovery/categories'
 import { wttSnapshotTopicId } from '../../../lib/discovery/douyin-snapshot'
+import { isGlobalSignalTopicId } from '../../../lib/discovery/signal-modules'
 import { preferredSourceUrl } from '../../../lib/discovery/source-url'
 import {
   evidenceKinds,
@@ -60,6 +61,7 @@ export function TopicBriefing({
   const [viewMode, setViewMode] = useState<'article' | 'storyboard'>('article')
   const [storyStep, setStoryStep] = useState(0)
   const [copiedConcept, setCopiedConcept] = useState(false)
+  const [readingStyle, setReadingStyle] = useState<'plain' | 'pro'>('plain')
   const checkpoint = useRef<
     { action: 'expand' | 'finish'; ticket: string } | undefined
   >(undefined)
@@ -67,6 +69,7 @@ export function TopicBriefing({
   const isBaidu = isBaiduTopicId(topicId)
   const hasStory =
     isBaidu ||
+    isGlobalSignalTopicId(topicId) ||
     topicId.startsWith('douyin-') ||
     topicId.startsWith('bili-') ||
     topicId.startsWith('ithome-') ||
@@ -79,6 +82,26 @@ export function TopicBriefing({
       needsReading ||
       !initialCard ||
       (isBaidu && initialCard.card.researchVersion !== baiduResearchVersion))
+
+  useEffect(() => {
+    try {
+      const savedStyle = window.localStorage.getItem('knowflow_reading_style_v1')
+      if (savedStyle === 'pro' || savedStyle === 'plain') {
+        setReadingStyle(savedStyle)
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [])
+
+  function switchReadingStyle(next: 'plain' | 'pro') {
+    setReadingStyle(next)
+    try {
+      window.localStorage.setItem('knowflow_reading_style_v1', next)
+    } catch {
+      // ignore storage errors
+    }
+  }
 
   useEffect(() => {
     if (!saved) return
@@ -299,10 +322,20 @@ export function TopicBriefing({
   const sections = reading
     ? [...context, progress, ...attention]
     : [progress, ...attention, ...context]
-  const shown = new Set([
-    overview?.text,
-    ...(reading?.paragraphs ?? []).map(({ text }) => text),
-  ])
+  const isPro = readingStyle === 'pro'
+  const visibleSections = isPro
+    ? [progress, ...attention, ...context]
+    : reading
+      ? [context[1]]
+      : sections
+  const shown = new Set(
+    isPro
+      ? []
+      : [
+          overview?.text,
+          ...(reading?.paragraphs ?? []).map(({ text }) => text),
+        ],
+  )
   const sources = new Map(card.sources.map((source) => [source.id, source]))
   const fullBodyCount = card.sources.filter((s) => s.hasBody).length
   const snippetCount = Math.max(0, card.sources.length - fullBodyCount)
@@ -401,12 +434,48 @@ export function TopicBriefing({
   }
 
   return (
-    <div className="topic-briefing">
+    <div className="topic-briefing" data-reading-style={readingStyle}>
       {status}
-      {overview && (
-        <section className="briefing-tldr" aria-label="30 秒先看重点">
+      <div
+        className="reading-style-bar"
+        role="tablist"
+        aria-label="切换阅读风格"
+      >
+        <div className="reading-style-copy">
+          <span className="reading-style-label">阅读模式</span>
+          <span className="reading-style-hint">
+            {isPro
+              ? '去除比喻修辞 · 逐句一手出处 + 信源边界'
+              : '生活比喻 + 大白话拆解 · 2 分钟轻松看懂'}
+          </span>
+        </div>
+        <div className="reading-style-pills">
+          <button
+            type="button"
+            role="tab"
+            className="reading-style-btn"
+            aria-selected={!isPro}
+            onClick={() => switchReadingStyle('plain')}
+          >
+            🎈 白话易懂版
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="reading-style-btn"
+            aria-selected={isPro}
+            onClick={() => switchReadingStyle('pro')}
+          >
+            📑 严谨专业版
+          </button>
+        </div>
+      </div>
+      {(isPro ? card.match[0] : overview) && (
+        <section className="briefing-tldr" aria-label={isPro ? '核心事实摘要' : '30 秒先看重点'}>
           <div className="briefing-tldr-bar">
-            <span className="briefing-tldr-label">⚡ 30 秒先看重点</span>
+            <span className="briefing-tldr-label">
+              {isPro ? '📑 严谨核查摘要' : '⚡ 30 秒先看重点'}
+            </span>
             <div className="briefing-tldr-actions">
               <span className="briefing-tldr-meta">
                 阅读约 {readMinutes} 分钟 · 已核对 {card.sources.length} 篇报道
@@ -418,7 +487,9 @@ export function TopicBriefing({
               />
             </div>
           </div>
-          <p className="briefing-tldr-text">{withCitations(overview)}</p>
+          <p className="briefing-tldr-text">
+            {withCitations((isPro ? card.match[0] : overview) as CardPoint)}
+          </p>
           {card.sources.length > 0 && (
             <div className="source-meter-box">
               <div className="source-meter-labels">
@@ -441,7 +512,7 @@ export function TopicBriefing({
         topicId={topicId}
         title={topicTitle || reading?.question || ''}
       />
-      <TopicVisualInfographic card={card} domain={currentDomain} />
+      {!isPro && <TopicVisualInfographic card={card} domain={currentDomain} />}
       {false && activeFrame ? (
         <section className="storyboard-card" aria-live="polite">
           <div className="storyboard-top">
@@ -519,7 +590,7 @@ export function TopicBriefing({
               </dl>
             </aside>
           )}
-          {reading && (
+          {!isPro && reading && (
             <section
               className="briefing-section briefing-story-card"
               aria-labelledby="story-question"
@@ -574,7 +645,7 @@ export function TopicBriefing({
               </ol>
             </section>
           )}
-          {sections.map(({ id, title, points, fallback }) => {
+          {visibleSections.map(({ id, title, points, fallback }) => {
             const additional = points.filter(({ text }) => {
               if (shown.has(text)) return false
               shown.add(text)
@@ -672,7 +743,7 @@ export function TopicBriefing({
             </section>
           )}
           {card.sources.length > 0 && (
-            <details className="briefing-sources-details">
+            <details className="briefing-sources-details" open={isPro}>
               <summary>
                 📚 查看本篇核对的原始报道清单（共 {card.sources.length} 篇）
               </summary>
@@ -693,7 +764,7 @@ export function TopicBriefing({
           )}
         </>
       )}
-      <InlineGlossaryLookup />
+      {!isPro && <InlineGlossaryLookup />}
       <RelatedTopics topicId={topicId} domain={currentDomain} />
       {card.followUpCheckedAt && (
         <p className="topic-meta">
@@ -707,8 +778,11 @@ export function TopicBriefing({
           </time>
         </p>
       )}
-      {card.limits.length > 0 && (
-        <aside className="briefing-limits">
+      {isPro && card.limits.length > 0 && (
+        <aside className="briefing-limits" aria-label="公开信源边界与未披露项">
+          <strong className="briefing-limits-title">
+            ⚠️ 公开信源边界与未披露项
+          </strong>
           {card.limits.map((limit) => (
             <p key={limit}>{limit}</p>
           ))}
