@@ -24,6 +24,7 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
   const [total, setTotal] = useState(0)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   const trimmedQuery = debouncedQuery.trim()
@@ -110,8 +111,9 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
             type="text"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="搜全球情报（arXiv、GitHub、通胀…）"
+            placeholder="搜全站新闻、关键词或往期归档…"
             aria-label="搜索站内全部情报解读"
+            onFocus={() => setShowFilters(true)}
           />
           {query && (
             <button
@@ -127,21 +129,31 @@ export function HomeExplorer({ children }: { children: ReactNode }) {
               清空
             </button>
           )}
+          <button
+            type="button"
+            className="home-filter-toggle"
+            aria-expanded={showFilters || isFiltering}
+            onClick={() => setShowFilters((prev) => !prev)}
+          >
+            {domain !== '全部' ? domain : '按板块筛选'}
+          </button>
         </form>
 
-        <nav className="domain-filter-row" aria-label="按领域筛选热点">
-          {domainFilters.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className="domain-pill"
-              aria-pressed={domain === item}
-              onClick={() => setDomain(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </nav>
+        {(showFilters || isFiltering) && (
+          <nav className="domain-filter-row" aria-label="按领域筛选热点">
+            {domainFilters.map((item) => (
+              <button
+                key={item}
+                type="button"
+                className="domain-pill"
+                aria-pressed={domain === item}
+                onClick={() => setDomain(item)}
+              >
+                {item}
+              </button>
+            ))}
+          </nav>
+        )}
       </section>
 
       {isFiltering ? (
