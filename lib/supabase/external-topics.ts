@@ -66,7 +66,11 @@ export async function saveExternalBoardTopics(
   translations?: Map<string, SignalTranslation>,
 ) {
   if (!items.length) return
-  const rows = items.map((item) => {
+  // PostgreSQL upsert 在同一批次出现重复 id 会整批报错，必须按 topicId 去重
+  const uniqueItems = Array.from(
+    new Map(items.map((item) => [item.topicId, item])).values(),
+  )
+  const rows = uniqueItems.map((item) => {
     const tr = translations?.get(item.topicId)
     const imageUrl =
       'imageUrl' in item && typeof item.imageUrl === 'string'
