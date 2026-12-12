@@ -46,6 +46,7 @@ export async function prepareStoryReading(
         match: focusOnQualification ? match.slice(0, 1) : match,
         qualification,
         claim,
+        limits: saved.card.limits,
         attention,
         developments,
       },

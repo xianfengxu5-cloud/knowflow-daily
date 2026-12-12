@@ -168,10 +168,21 @@ export function TopicVisualInfographic({
         '',
       118,
     )
+  const limitHint = (() => {
+    const usefulLimits = (card.limits ?? [])
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 12)
+      .slice(0, 2)
+    if (!usefulLimits.length) return ''
+    const joined = usefulLimits.join('')
+    return joined.length <= 118 ? joined : usefulLimits[0]
+  })()
+
   const step3 =
     aiInfo?.takeaway?.trim() ||
     extractCompleteInsight(
       card.developments?.[0]?.text ??
+        (limitHint || undefined) ??
         card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
         card.attention?.points?.[0]?.text ??
         card.match[card.match.length - 1]?.text ??
