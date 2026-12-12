@@ -65,6 +65,8 @@ async function getTopicResearch(
   key: string,
 ): Promise<[ResearchGroup, ...ResearchGroup[]]> {
   const subject = title.slice(0, takeaway ? 58 : 95)
+  const isEnglishSubject = !/[\u4e00-\u9fff]/.test(subject)
+  const snippetHint = sources[0]?.snippet?.slice(0, 48) ?? ''
   const [official, groups] = await Promise.all([
     Promise.all(
       primarySources.map(async (source) => {
@@ -85,26 +87,37 @@ async function getTopicResearch(
       }),
     ),
     research(
-      [
-        {
-          title: '原始发布和最新进展',
-          query: takeaway ? `${subject} 官方 公告 最新进展` : subject,
-        },
-        {
-          title: '背景资料',
-          query: takeaway
-            ? `${subject} 背景 影响 ${takeaway.slice(0, 32)}`
-            : `${subject} 背景 原始报道`,
-        },
-        ...(takeaway
-          ? []
-          : [
-              {
-                title: '报道与回应',
-                query: `${subject} 报道 回应 公众关注 时间线`,
-              },
-            ]),
-      ],
+      isEnglishSubject
+        ? [
+            {
+              title: 'Official Launch & Primary Coverage',
+              query: `"${subject.split(/[：:]/)[0].trim()}" ${snippetHint || subject}`.trim(),
+            },
+            {
+              title: 'Background & Technical Review',
+              query: `"${subject.split(/[：:]/)[0].trim()}" review OR github OR producthunt`,
+            },
+          ]
+        : [
+            {
+              title: '原始发布和最新进展',
+              query: takeaway ? `${subject} 官方 公告 最新进展` : subject,
+            },
+            {
+              title: '背景资料',
+              query: takeaway
+                ? `${subject} 背景 影响 ${takeaway.slice(0, 32)}`
+                : `${subject} 背景 原始报道`,
+            },
+            ...(takeaway
+              ? []
+              : [
+                  {
+                    title: '报道与回应',
+                    query: `${subject} 报道 回应 公众关注 时间线`,
+                  },
+                ]),
+          ],
       key,
     ),
   ])

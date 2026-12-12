@@ -592,10 +592,13 @@ async function readProductHuntItems(limit = 2): Promise<GlobalSignalItem[]> {
       if (!title || !/^https?:\/\//i.test(link)) continue
       const rawContent =
         extractTag(entry, 'content') || extractTag(entry, 'summary')
-      const summary = cleanText(
+      const tagline = cleanText(
         rawContent.replace(/Discussion\s*\|\s*Link/gi, ''),
         160,
       )
+      const fullTitle = tagline
+        ? `${title}：${tagline.slice(0, 68)}`
+        : title
       items.push({
         rank: items.length + 1,
         topicId: hashId('ph', link),
@@ -603,9 +606,9 @@ async function readProductHuntItems(limit = 2): Promise<GlobalSignalItem[]> {
         platform: 'ph',
         region: 'global',
         sourceName: 'Product Hunt',
-        title,
+        title: fullTitle,
         summary:
-          summary ||
+          tagline ||
           'Product Hunt 今日新上线产品，点击查看中文产品定位与机制拆解。',
         imageUrl: extractImageUrl(entry),
         sourceUrl: link,
