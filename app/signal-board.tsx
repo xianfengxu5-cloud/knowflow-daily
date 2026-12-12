@@ -17,6 +17,7 @@ export type SignalCardItem = {
   originalTitle?: string
   summary?: string
   imageUrl?: string
+  publishedAt?: string
   sourceCount?: number
   metaLabel?: string
 }
@@ -33,11 +34,17 @@ export function SignalBoard({
   domain,
   cnSourcesLabel,
   globalSourcesLabel,
+  allFilterLabel = '全部',
+  cnFilterLabel = '🇨🇳 国内',
+  globalFilterLabel = '🌍 国际/海外',
 }: {
   items: SignalCardItem[]
   domain: TopicDomain
   cnSourcesLabel: string
   globalSourcesLabel: string
+  allFilterLabel?: string
+  cnFilterLabel?: string
+  globalFilterLabel?: string
 }) {
   const [regionFilter, setRegionFilter] = useState<'all' | SignalRegion>('all')
   const [page, setPage] = useState(1)
@@ -67,6 +74,7 @@ export function SignalBoard({
               title: item.title,
               originalTitle: item.originalTitle,
               summary: item.summary,
+              publishedAt: item.curatedAt,
               sourceCount: item.sourceCount,
               metaLabel: formatShortDate(item.curatedAt),
             }))
@@ -130,7 +138,7 @@ export function SignalBoard({
               setPage(1)
             }}
           >
-            全部 ({combined.length})
+            {allFilterLabel} ({combined.length})
           </button>
           <button
             type="button"
@@ -141,7 +149,7 @@ export function SignalBoard({
               setPage(1)
             }}
           >
-            🇨🇳 国内 ({cnCount})
+            {cnFilterLabel} ({cnCount})
           </button>
           <button
             type="button"
@@ -152,7 +160,7 @@ export function SignalBoard({
               setPage(1)
             }}
           >
-            🌍 国际/海外 ({globalCount})
+            {globalFilterLabel} ({globalCount})
           </button>
         </div>
         <p className="region-sources-hint">

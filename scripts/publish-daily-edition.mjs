@@ -81,7 +81,7 @@ console.log(
 )
 
 const priorityIds = Object.values(edition.modules).flatMap((list) =>
-  list.slice(0, 6).map((item) => item.topicId),
+  list.map((item) => item.topicId),
 )
 
 const admin = createClient(dbUrl, secret, {
@@ -96,7 +96,7 @@ const { data: existingRows } = await admin
 const alreadyReady = new Set((existingRows ?? []).map((r) => r.topic_id))
 const missing = priorityIds.filter((id) => !alreadyReady.has(id))
 console.log(
-  `2/3 Tiered prewarm (top 6 per module): ${missing.length}/${priorityIds.length} missing (already ready: ${alreadyReady.size}, total edition items: ${topicIds.length})`,
+  `2/3 Full prewarm (100% of edition): ${missing.length}/${priorityIds.length} missing (already ready: ${alreadyReady.size})`,
 )
 
 let done = 0
@@ -118,7 +118,7 @@ async function worker() {
   }
 }
 
-await Promise.all(Array.from({ length: 4 }, worker))
+await Promise.all(Array.from({ length: 6 }, worker))
 console.log(
   `Prewarm summary: ok=${done}, failed=${failed}, totalReady=${alreadyReady.size + done}/${topicIds.length}`,
 )

@@ -17,6 +17,7 @@ export type PublishedSignalItem = {
   originalTitle?: string
   summary?: string
   imageUrl?: string
+  publishedAt?: string
   sourceUrl: string
   metaLabel?: string
 }
@@ -88,6 +89,7 @@ export function buildPublishedItem(
     originalTitle: useChinese ? item.title : undefined,
     summary: translation?.zhSummary?.trim() || item.summary,
     imageUrl: item.imageUrl,
+    publishedAt: item.publishedAt ?? item.capturedAt.slice(0, 10),
     sourceUrl: item.sourceUrl,
     metaLabel: item.metaLabel,
   }

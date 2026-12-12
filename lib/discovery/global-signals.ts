@@ -34,6 +34,7 @@ export type GlobalSignalItem = {
   originalTitle?: string
   summary?: string
   imageUrl?: string
+  publishedAt?: string
   sourceUrl: string
   metaLabel?: string
   capturedAt: string
@@ -135,6 +136,15 @@ function extractImageUrl(block: string): string | undefined {
   return undefined
 }
 
+function parseDateYmd(raw: string | undefined): string | undefined {
+  if (!raw) return undefined
+  const trimmed = decodeEntities(raw).trim()
+  if (/^\d{4}-\d{2}-\d{2}/.test(trimmed)) return trimmed.slice(0, 10)
+  const parsed = new Date(trimmed)
+  if (Number.isNaN(parsed.getTime())) return undefined
+  return parsed.toISOString().slice(0, 10)
+}
+
 function extractAttrLink(block: string) {
   const alt = block.match(
     /<link[^>]+rel=["']alternate["'][^>]+href=["']([^"']+)["']/i,
@@ -181,6 +191,12 @@ async function readRssItems(options: {
         150,
       )
       const imageUrl = extractImageUrl(block)
+      const publishedAt =
+        parseDateYmd(
+          extractTag(block, 'pubDate') ||
+            extractTag(block, 'dc:date') ||
+            extractTag(block, 'published'),
+        ) ?? capturedAt.slice(0, 10)
       items.push({
         rank: items.length + 1,
         topicId: hashId(options.platform, link),
@@ -191,6 +207,7 @@ async function readRssItems(options: {
         title,
         summary,
         imageUrl,
+        publishedAt,
         sourceUrl: link,
         metaLabel: options.defaultMeta,
         capturedAt,
@@ -233,6 +250,10 @@ async function readAtomItems(options: {
         180,
       )
       const imageUrl = extractImageUrl(entry)
+      const publishedAt =
+        parseDateYmd(
+          extractTag(entry, 'published') || extractTag(entry, 'updated'),
+        ) ?? capturedAt.slice(0, 10)
       items.push({
         rank: items.length + 1,
         topicId: hashId(options.platform, link),
@@ -243,6 +264,7 @@ async function readAtomItems(options: {
         title,
         summary,
         imageUrl,
+        publishedAt,
         sourceUrl: link,
         metaLabel: options.defaultMeta,
         capturedAt,
@@ -606,6 +628,8 @@ type GitHubSearchResponse = {
     description?: string
     stargazers_count?: number
     language?: string
+    created_at?: string
+    pushed_at?: string
   }[]
 }
 
@@ -1407,17 +1431,127 @@ export async function readFunCommonsenseModule(): Promise<GlobalModuleResult> {
   }
 }
 
+async function readGithubRepoBatch(options: {
+  query: string
+  limit: number
+  region: SignalRegion
+  tagPrefix: string
+}): Promise<GlobalSignalItem[]> {
+  const capturedAt = new Date().toISOString()
+  try {
+    const url = `https://api.github.com/search/repositories?q=${encodeURIComponent(options.query)}&sort=stars&order=desc&per_page=${options.limit + 6}`
+    const res = await fetch(url, {
+      next: { revalidate: 3600 },
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/vnd.github+json',
+      },
+      signal: AbortSignal.timeout(7_000),
+    })
+    if (!res.ok) return []
+    const data = (await res.json()) as GitHubSearchResponse
+    const items: GlobalSignalItem[] = []
+    for (const repo of data.items ?? []) {
+      if (!repo.id || !repo.full_name || !repo.html_url) continue
+      const desc = cleanText(repo.description ?? '', 160)
+      if (
+        !desc ||
+        HIRING_OR_SPAM_RE.test(`${repo.full_name} ${desc}`) ||
+        /^awesome-/i.test(repo.full_name.split('/')[1] ?? '')
+      ) {
+        continue
+      }
+      const stars = repo.stargazers_count ?? 0
+      const starLabel =
+        stars >= 1000 ? `${(stars / 1000).toFixed(1)}k Stars` : `${stars} Stars`
+      items.push({
+        rank: items.length + 1,
+        topicId: `gh-${repo.id}`,
+        moduleId: 'github-hot',
+        platform: 'gh',
+        region: options.region,
+        sourceName: `GitHub · ${options.tagPrefix}`,
+        title: `${repo.full_name}：${desc.slice(0, 68)}`,
+        summary: desc,
+        imageUrl: `https://opengraph.githubassets.com/1/${repo.full_name}`,
+        publishedAt:
+          parseDateYmd(repo.pushed_at || repo.created_at) ??
+          capturedAt.slice(0, 10),
+        sourceUrl: repo.html_url,
+        metaLabel: [options.tagPrefix, repo.language, starLabel]
+          .filter(Boolean)
+          .join(' · '),
+        capturedAt,
+      })
+      if (items.length >= options.limit) break
+    }
+    return items
+  } catch {
+    return []
+  }
+}
+
+export async function readGithubHotModule(): Promise<GlobalModuleResult> {
+  const capturedAt = new Date().toISOString()
+  const since14d = new Date(Date.now() - 14 * 24 * 60 * 60_000)
+    .toISOString()
+    .slice(0, 10)
+  const since90d = new Date(Date.now() - 90 * 24 * 60 * 60_000)
+    .toISOString()
+    .slice(0, 10)
+  const since7d = new Date(Date.now() - 7 * 24 * 60 * 60_000)
+    .toISOString()
+    .slice(0, 10)
+
+  const [rising, hottest] = await Promise.all([
+    readGithubRepoBatch({
+      query: `created:>${since14d} stars:>80`,
+      limit: 8,
+      region: 'cn',
+      tagPrefix: '近期暴涨新星',
+    }),
+    readGithubRepoBatch({
+      query: `created:>${since90d} pushed:>${since7d} stars:>1500`,
+      limit: 8,
+      region: 'global',
+      tagPrefix: '当红最火项目',
+    }),
+  ])
+
+  const seen = new Set<string>()
+  const uniqueRising = rising.filter((item) => {
+    if (seen.has(item.topicId)) return false
+    seen.add(item.topicId)
+    return true
+  })
+  const uniqueHottest = hottest.filter((item) => {
+    if (seen.has(item.topicId)) return false
+    seen.add(item.topicId)
+    return true
+  })
+
+  const items = interleaveAndReindex(uniqueRising, uniqueHottest)
+  return {
+    moduleId: 'github-hot',
+    items,
+    capturedAt,
+    failed: items.length === 0,
+  }
+}
+
 export async function readAllGlobalSignalModules() {
-  const [hotFocus, techProduct, officialFinance, funCommonsense] =
+  const [hotFocus, techProduct, githubHot, officialFinance, funCommonsense] =
     await Promise.all([
       readHotFocusModule(),
       readTechProductModule(),
+      readGithubHotModule(),
       readOfficialFinanceModule(),
       readFunCommonsenseModule(),
     ])
   return {
     'hot-focus': hotFocus,
     'tech-product': techProduct,
+    'github-hot': githubHot,
     'ai-research': {
       moduleId: 'ai-research' as const,
       items: [],

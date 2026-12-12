@@ -1,6 +1,7 @@
 export type SignalModuleId =
   | 'hot-focus'
   | 'tech-product'
+  | 'github-hot'
   | 'ai-research'
   | 'official-finance'
   | 'trend-deepdive'
@@ -68,8 +69,19 @@ export const SIGNAL_MODULES: readonly SignalModuleMeta[] = [
     description:
       '合并国内科技/AI 一线与硅谷开源前沿，拒绝晦涩黑话，挑普通人也能看懂的硬核进展',
     cnSourcesLabel: '少数派 · 极客公园 · 量子位 · 掘金 AI',
-    globalSourcesLabel: 'Hacker News · Product Hunt · GitHub · Hugging Face',
+    globalSourcesLabel: 'Hacker News · Product Hunt · Hugging Face',
     accent: '#2563eb',
+  },
+  {
+    id: 'github-hot',
+    icon: '🐙',
+    label: 'GitHub 爆火',
+    shortLabel: 'GitHub 开源',
+    description:
+      '专给工程师与预备工程师：近 14 天暴涨新星 × 近 90 天最火开源项目，自动翻译中文用途与深度拆解',
+    cnSourcesLabel: '近 14 天暴涨新星（GitHub Rising）',
+    globalSourcesLabel: '近 90 天高星热门（GitHub Top）',
+    accent: '#111827',
   },
   {
     id: 'official-finance',
@@ -98,10 +110,11 @@ export const SIGNAL_MODULES: readonly SignalModuleMeta[] = [
 export const SIGNAL_MODULE_MAP: Record<SignalModuleId, SignalModuleMeta> = {
   'hot-focus': SIGNAL_MODULES[0],
   'tech-product': SIGNAL_MODULES[1],
+  'github-hot': SIGNAL_MODULES[2],
   'ai-research': SIGNAL_MODULES[1],
-  'official-finance': SIGNAL_MODULES[2],
-  'trend-deepdive': SIGNAL_MODULES[2],
-  'fun-commonsense': SIGNAL_MODULES[3],
+  'official-finance': SIGNAL_MODULES[3],
+  'trend-deepdive': SIGNAL_MODULES[3],
+  'fun-commonsense': SIGNAL_MODULES[4],
 }
 
 export const GLOBAL_PLATFORM_META: Record<
@@ -281,9 +294,9 @@ export const GLOBAL_PLATFORM_META: Record<
     sourceLinkLabel: '查看 Product Hunt 产品页 ↗',
   },
   gh: {
-    name: 'GitHub Trending',
+    name: 'GitHub 开源',
     region: 'global',
-    moduleId: 'tech-product',
+    moduleId: 'github-hot',
     boardUrl: 'https://github.com/trending',
     boardLabel: 'GitHub Trending ↗',
     sourceLinkLabel: '查看 GitHub 开源仓库 ↗',

@@ -58,6 +58,7 @@ export async function POST(request: Request) {
   const items = [
     ...modules['hot-focus'].items,
     ...modules['tech-product'].items,
+    ...modules['github-hot'].items,
     ...modules['official-finance'].items,
     ...modules['fun-commonsense'].items,
   ]
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     )
     const missing = items.filter(
       (item) =>
-        item.region === 'global' &&
+        (item.region === 'global' || item.platform === 'gh') &&
         !saved.has(item.topicId) &&
         needsChineseTranslation(item.title, item.summary ?? ''),
     )
@@ -93,6 +94,9 @@ export async function POST(request: Request) {
       'tech-product': modules['tech-product'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
+      'github-hot': modules['github-hot'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
       'ai-research': [],
       'official-finance': modules['official-finance'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
@@ -110,6 +114,7 @@ export async function POST(request: Request) {
     counts: {
       hotFocus: modules['hot-focus'].items.length,
       techProduct: modules['tech-product'].items.length,
+      githubHot: modules['github-hot'].items.length,
       officialFinance: modules['official-finance'].items.length,
       funCommonsense: modules['fun-commonsense'].items.length,
     },

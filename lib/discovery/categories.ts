@@ -19,6 +19,7 @@ export const domainFilters: readonly DomainFilter[] = ['全部', ...topicDomains
 const moduleToDomain = {
   'hot-focus': '官方·财经数据',
   'tech-product': '科技·产品风向',
+  'github-hot': '科技·产品风向',
   'ai-research': 'AI·学术一手',
   'official-finance': '官方·财经数据',
   'trend-deepdive': '趋势·深挖工具',

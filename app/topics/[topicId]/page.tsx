@@ -130,7 +130,10 @@ export default async function DiscoveredTopicPage({
           return {
             backHref: `/#${gp.moduleId}`,
             backLabel: `返回 ${mod.icon} ${mod.label}`,
-            badge: `${mod.icon} ${mod.shortLabel} · ${gp.name}`,
+            badge:
+              gp.name === mod.shortLabel
+                ? `${mod.icon} ${mod.shortLabel}`
+                : `${mod.icon} ${mod.shortLabel} · ${gp.name}`,
             sourceLinkLabel: gp.sourceLinkLabel,
             boardLabel: gp.boardLabel,
             boardUrl: gp.boardUrl,
@@ -184,6 +187,7 @@ export default async function DiscoveredTopicPage({
             {topic.metaLabel && !topic.metaLabel.includes(platformMeta.badge)
               ? ` · ${topic.metaLabel}`
               : ''}
+            {topic.curatedAt ? ` · 📅 ${topic.curatedAt}` : ''}
           </p>
           <h1>{topic.zhTitle ?? topic.title}</h1>
           {topic.zhTitle && topic.zhTitle !== topic.title && (

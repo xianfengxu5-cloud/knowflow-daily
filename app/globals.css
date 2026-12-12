@@ -4108,3 +4108,19 @@ p.follow-up-status:not(:empty) {
   color: #9a3412;
   margin-bottom: 0.45rem;
 }
+
+.trend-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+
+.trend-card-date {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: #64748b;
+  white-space: nowrap;
+}

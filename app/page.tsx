@@ -10,6 +10,7 @@ import {
 import {
   type GlobalSignalItem,
   readAllGlobalSignalModules,
+  readGithubHotModule,
 } from '../lib/discovery/global-signals'
 import {
   SIGNAL_MODULES,
@@ -109,12 +110,45 @@ export default async function Home({
     Array.isArray(published.modules['hot-focus']) &&
     published.modules['hot-focus'].length > 0
   ) {
-    rawModules = published.modules
+    rawModules = { ...published.modules }
+    if (!Array.isArray(rawModules['github-hot']) || rawModules['github-hot'].length === 0) {
+      const ghLive = await readGithubHotModule().catch(() => null)
+      if (ghLive && ghLive.items.length > 0) {
+        const ghIds = ghLive.items.map((x) => x.topicId)
+        const savedGhTr = await readSavedExternalTranslations(ghIds).catch(
+          () => new Map<string, SignalTranslation>(),
+        )
+        const missingGh = ghLive.items.filter(
+          (item) =>
+            !savedGhTr.has(item.topicId) &&
+            needsChineseTranslation(item.title, item.summary ?? ''),
+        )
+        const freshGhTr =
+          missingGh.length > 0
+            ? await translateSignalBatch(missingGh).catch(
+                () => new Map<string, SignalTranslation>(),
+              )
+            : new Map<string, SignalTranslation>()
+        const allGhTr = new Map<string, SignalTranslation>([
+          ...savedGhTr,
+          ...freshGhTr,
+        ])
+        await saveExternalBoardTopics(ghLive.items, allGhTr).catch(
+          () => undefined,
+        )
+        rawModules['github-hot'] = ghLive.items.map((item) =>
+          buildPublishedItem(item, allGhTr.get(item.topicId)),
+        )
+      } else {
+        rawModules['github-hot'] = []
+      }
+    }
   } else {
     const liveModules = await readAllGlobalSignalModules()
     const allLive: GlobalSignalItem[] = [
       ...liveModules['hot-focus'].items,
       ...liveModules['tech-product'].items,
+      ...liveModules['github-hot'].items,
       ...liveModules['official-finance'].items,
       ...liveModules['fun-commonsense'].items,
     ]
@@ -154,6 +188,9 @@ export default async function Home({
       'tech-product': liveModules['tech-product'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
       ),
+      'github-hot': liveModules['github-hot'].items.map((item) =>
+        buildPublishedItem(item, allTranslations.get(item.topicId)),
+      ),
       'ai-research': [],
       'official-finance': liveModules['official-finance'].items.map((item) =>
         buildPublishedItem(item, allTranslations.get(item.topicId)),
@@ -168,6 +205,7 @@ export default async function Home({
   const allTopicIds = [
     ...(rawModules['hot-focus'] ?? []),
     ...(rawModules['tech-product'] ?? []),
+    ...(rawModules['github-hot'] ?? []),
     ...(rawModules['official-finance'] ?? []),
     ...(rawModules['fun-commonsense'] ?? []),
   ].map(({ topicId }) => topicId)
@@ -177,11 +215,16 @@ export default async function Home({
       ? await readTopicPreviews(allTopicIds).catch(() => null)
       : null
 
+  const defaultEditionYmd = (
+    published?.publishedAt ?? new Date().toISOString()
+  ).slice(0, 10)
+
   const enrich = (items: PublishedSignalItem[]) =>
     items.map((item) => {
       const preview = previews?.get(item.topicId)
       return {
         ...item,
+        publishedAt: item.publishedAt ?? defaultEditionYmd,
         summary: preview?.summary ?? item.summary,
         sourceCount: preview?.sourceCount,
       }
@@ -189,12 +232,14 @@ export default async function Home({
 
   const hotItems = enrich(rawModules['hot-focus'] ?? [])
   const techItems = enrich(rawModules['tech-product'] ?? [])
+  const githubItems = enrich(rawModules['github-hot'] ?? [])
   const financeItems = enrich(rawModules['official-finance'] ?? [])
   const funItems = enrich(rawModules['fun-commonsense'] ?? [])
 
   const itemsByModule: Record<SignalModuleId, ReturnType<typeof enrich>> = {
     'hot-focus': hotItems,
     'tech-product': techItems,
+    'github-hot': githubItems,
     'ai-research': [],
     'official-finance': financeItems,
     'trend-deepdive': [],
@@ -202,7 +247,11 @@ export default async function Home({
   }
 
   const totalCount =
-    hotItems.length + techItems.length + financeItems.length + funItems.length
+    hotItems.length +
+    techItems.length +
+    githubItems.length +
+    financeItems.length +
+    funItems.length
 
   // 1+2 全自动头版：优先从「今日热议」挑选带实拍图、高关注度的正经大事
   const nicheOrClickbaitRe =
@@ -274,6 +323,7 @@ export default async function Home({
   const moduleDomainMap = {
     'hot-focus': '官方·财经数据',
     'tech-product': '科技·产品风向',
+    'github-hot': '科技·产品风向',
     'ai-research': 'AI·学术一手',
     'official-finance': '官方·财经数据',
     'trend-deepdive': '趋势·深挖工具',
@@ -307,6 +357,13 @@ export default async function Home({
             domain={moduleDomainMap[mod.id]}
             cnSourcesLabel={mod.cnSourcesLabel}
             globalSourcesLabel={mod.globalSourcesLabel}
+            allFilterLabel={mod.id === 'github-hot' ? '全部开源' : '全部'}
+            cnFilterLabel={
+              mod.id === 'github-hot' ? '🚀 近期暴涨新星' : '🇨🇳 国内'
+            }
+            globalFilterLabel={
+              mod.id === 'github-hot' ? '🏆 当红最火项目' : '🌍 国际/海外'
+            }
           />
         </section>
       ),

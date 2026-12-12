@@ -17,6 +17,7 @@ export function TrendList({
     region?: SignalRegion
     summary?: string
     imageUrl?: string
+    publishedAt?: string
     sourceCount?: number
     sourceName?: string
     metaLabel?: string
@@ -35,6 +36,7 @@ export function TrendList({
           region,
           summary,
           imageUrl,
+          publishedAt,
           sourceCount,
           sourceName,
           metaLabel,
@@ -91,9 +93,14 @@ export function TrendList({
                     />
                   )}
                 </div>
-                <span className="trend-card-cta" aria-hidden="true">
-                  {linkLabel} →
-                </span>
+                <div className="trend-card-footer" aria-hidden="true">
+                  <span className="trend-card-cta">{linkLabel} →</span>
+                  {publishedAt && (
+                    <span className="trend-card-date">
+                      📅 {publishedAt.slice(0, 10)}
+                    </span>
+                  )}
+                </div>
               </Link>
             </li>
           )
