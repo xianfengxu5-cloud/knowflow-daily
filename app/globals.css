@@ -3968,3 +3968,69 @@ p.follow-up-status:not(:empty) {
   color: #1d4ed8;
   text-decoration: underline;
 }
+
+/* 板块内无缝数字页码分页 */
+.board-pagination {
+  margin-top: 1.35rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.page-numbers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.page-num-btn,
+.page-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.1rem;
+  height: 2.1rem;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 0.84rem;
+  font-weight: 650;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.page-num-btn:hover:not([aria-current='page']),
+.page-nav-btn:hover:not(:disabled) {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+.page-num-btn[aria-current='page'] {
+  background: #13384d;
+  border-color: #13384d;
+  color: #ffffff;
+  cursor: default;
+}
+
+.page-nav-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.page-summary {
+  width: 100%;
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 0.15rem;
+}
