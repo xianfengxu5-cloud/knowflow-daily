@@ -8,12 +8,58 @@ type ExtractedMetric = {
   barPercent: number
 }
 
-function shortenClause(text: string, maxLen = 58): string {
+function extractCompleteInsight(text: string, maxLen = 118): string {
   const clean = text.replace(/\s+/g, ' ').trim()
   if (!clean) return ''
-  const firstSentence = clean.split(/[。！？!?；;]/)[0]?.trim() || clean
-  if (firstSentence.length <= maxLen) return firstSentence
-  return `${firstSentence.slice(0, maxLen).trim()}…`
+
+  const rawSentences =
+    clean.match(/[^。！？!?；;]+[。！？!?；;]?/g)?.map((s) => s.trim()) ?? [
+      clean,
+    ]
+
+  const isRhetoricalHook = (s: string) =>
+    /[？?]$/.test(s) &&
+    (s.length <= 34 || /^(?:为什么|为啥|怎么回事|到底|那问题来了|你可能)/.test(s))
+
+  // 跳过“为什么这事值得警惕？”这类反问开头，直接拿真正讲干货的陈述句
+  let startIdx = 0
+  while (
+    startIdx < rawSentences.length - 1 &&
+    (isRhetoricalHook(rawSentences[startIdx]) ||
+      rawSentences[startIdx].length < 10)
+  ) {
+    startIdx++
+  }
+
+  let result = ''
+  for (let i = startIdx; i < rawSentences.length; i++) {
+    const sentence = rawSentences[i]
+    if (!sentence) continue
+    if (!result) {
+      result = sentence
+      if (result.length >= 45) break
+    } else if (result.length + sentence.length <= maxLen) {
+      result += sentence
+      if (result.length >= 65) break
+    } else {
+      break
+    }
+  }
+
+  if (result.length <= maxLen) {
+    return /[。！？!?]$/.test(result) ? result : `${result}。`
+  }
+
+  // 如果单句实在太长，尽量在逗号/顿号边界自然收尾，避免硬截在半句话
+  const sliced = result.slice(0, maxLen)
+  const lastBreak = Math.max(
+    sliced.lastIndexOf('，'),
+    sliced.lastIndexOf('；'),
+    sliced.lastIndexOf('。'),
+  )
+  const trimmed =
+    lastBreak >= 48 ? sliced.slice(0, lastBreak) : sliced.trim()
+  return `${trimmed.replace(/[，,、：:；;\s]+$/, '')}。`
 }
 
 function extractVerifiedMetrics(points: CardPoint[]): ExtractedMetric[] {
@@ -71,23 +117,24 @@ export function TopicVisualInfographic({
     ...card.claim,
   ]
 
-  const step1 = shortenClause(
-    card.reading?.lead?.text ?? card.match[0]?.text ?? '',
-    62,
+  const step1 = extractCompleteInsight(
+    card.match[0]?.text ?? card.reading?.lead?.text ?? '',
+    118,
   )
-  const step2 = shortenClause(
+  const step2 = extractCompleteInsight(
     card.qualification[0]?.text ??
+      card.reading?.paragraphs[1]?.text ??
       card.reading?.paragraphs[0]?.text ??
       card.match[1]?.text ??
       '',
-    62,
+    118,
   )
-  const step3 = shortenClause(
+  const step3 = extractCompleteInsight(
     card.claim[0]?.text ??
       card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
       card.match[card.match.length - 1]?.text ??
       '',
-    62,
+    118,
   )
 
   const stages = [
