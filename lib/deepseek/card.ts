@@ -8,10 +8,16 @@ import type { ResearchGroup } from './research'
 export { requestJsonCompletion } from './json-completion'
 
 export type CardPoint = { text: string; sources: number[] }
+export type StoryInfographic = {
+  what: string
+  why: string
+  takeaway: string
+}
 export type StoryReading = {
   question: string
   lead: CardPoint
   paragraphs: CardPoint[]
+  infographic?: StoryInfographic
 }
 type StoryTimelinePoint = CardPoint & { when: string }
 type StoryAttention = { title: string; points: CardPoint[]; limit?: string }

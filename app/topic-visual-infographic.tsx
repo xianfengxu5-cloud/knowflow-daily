@@ -51,12 +51,16 @@ function extractCompleteInsight(text: string, maxLen = 118): string {
     }
   }
 
+  const cleanLead = (s: string) =>
+    s.replace(/^(?:因为|所以|不过|但是|而且|另外|其实)[，,：:\s]*/, '').trim()
+
   if (result.length <= maxLen) {
-    return /[。！？!?]$/.test(result) ? result : `${result}。`
+    const normalized = cleanLead(result)
+    return /[。！？!?]$/.test(normalized) ? normalized : `${normalized}。`
   }
 
   // 如果单句实在太长，尽量在逗号/顿号边界自然收尾，避免硬截在半句话
-  const sliced = result.slice(0, maxLen)
+  const sliced = cleanLead(result).slice(0, maxLen)
   const lastBreak = Math.max(
     sliced.lastIndexOf('，'),
     sliced.lastIndexOf('；'),
@@ -122,25 +126,32 @@ export function TopicVisualInfographic({
     ...card.claim,
   ]
 
-  const step1 = extractCompleteInsight(
-    card.match[0]?.text ?? card.reading?.lead?.text ?? '',
-    118,
-  )
-  const step2 = extractCompleteInsight(
-    card.qualification[0]?.text ??
-      card.reading?.paragraphs[1]?.text ??
-      card.reading?.paragraphs[0]?.text ??
-      card.match[1]?.text ??
-      '',
-    118,
-  )
-  const step3 = extractCompleteInsight(
-    card.claim[0]?.text ??
-      card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
-      card.match[card.match.length - 1]?.text ??
-      '',
-    118,
-  )
+  const aiInfo = card.reading?.infographic
+  const step1 =
+    aiInfo?.what?.trim() ||
+    extractCompleteInsight(
+      card.match[0]?.text ?? card.reading?.lead?.text ?? '',
+      118,
+    )
+  const step2 =
+    aiInfo?.why?.trim() ||
+    extractCompleteInsight(
+      card.qualification[0]?.text ??
+        card.reading?.paragraphs[1]?.text ??
+        card.reading?.paragraphs[0]?.text ??
+        card.match[1]?.text ??
+        '',
+      118,
+    )
+  const step3 =
+    aiInfo?.takeaway?.trim() ||
+    extractCompleteInsight(
+      card.claim[0]?.text ??
+        card.reading?.paragraphs[card.reading.paragraphs.length - 1]?.text ??
+        card.match[card.match.length - 1]?.text ??
+        '',
+      118,
+    )
 
   const stages = [
     {
