@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { setTimeout } from 'node:timers/promises'
 import { createClient } from '@supabase/supabase-js'
 import {
@@ -6,12 +6,14 @@ import {
   baiduRefreshToken,
 } from '../lib/discovery/baidu-refresh-auth.mjs'
 
-for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
-  const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-  if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim()
+if (existsSync('.env.local')) {
+  for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].trim()
+  }
 }
 
-const origin = process.argv[2] || 'http://localhost:3000'
+const origin = process.argv[2] || 'https://knowflowdaily.top'
 const secret = process.env.SUPABASE_SECRET_KEY?.trim()
 const dbUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
 if (!secret || !dbUrl) throw new Error('Missing SUPABASE_SECRET_KEY or URL')

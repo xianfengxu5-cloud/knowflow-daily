@@ -1,0 +1,35 @@
+name: Daily 08:00 KnowFlow Edition Publish
+
+on:
+  schedule:
+    # 每天 UTC 00:00 = 北京时间 08:00 准时自动更新早报
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+
+jobs:
+  publish-daily-edition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Supabase client
+        run: npm install --no-save @supabase/supabase-js
+
+      - name: Stage, prewarm, and publish daily edition
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://xjhtxxnsignhukcpgsfk.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/publish-daily-edition.mjs https://knowflowdaily.top
+
+      - name: Backfill authentic cover images
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://xjhtxxnsignhukcpgsfk.supabase.co
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/backfill-edition-images.mjs
