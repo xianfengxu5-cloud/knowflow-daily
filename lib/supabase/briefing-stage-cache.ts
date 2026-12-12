@@ -18,8 +18,11 @@ export async function readBriefingStageResult(scope: string): Promise<unknown> {
 }
 
 export function briefingIpKey(request: Request, key: string) {
-  const ip = request.headers.get('x-nf-client-connection-ip')?.trim() ?? ''
-  // The Netlify connection header is supplied by the platform. Do not use forwarded-for.
+  const ip =
+    request.headers.get('cf-connecting-ip')?.trim() ??
+    request.headers.get('x-nf-client-connection-ip')?.trim() ??
+    ''
+  // Use platform-supplied connection IP headers only. Do not use forwarded-for.
   return createHmac('sha256', key)
     .update(`briefing-ip:${isIP(ip) ? ip : 'unknown'}`)
     .digest('hex')

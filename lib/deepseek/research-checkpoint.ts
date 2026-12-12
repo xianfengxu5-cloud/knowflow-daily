@@ -20,7 +20,9 @@ export function sealResearch(
   const cipher = createCipheriv('aes-256-gcm', secret, iv).setAAD(
     Buffer.from(scope),
   )
-  const content = cipher.update(JSON.stringify({ groups, issued: Date.now() }))
+  const content = cipher.update(
+    Buffer.from(JSON.stringify({ groups, issued: Date.now() }), 'utf8'),
+  )
   return Buffer.concat([
     iv,
     content,
