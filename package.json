@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "node --check offline.mjs",
     "start": "next start",
     "check": "biome check .",
-    "cf:build": "opennextjs-cloudflare build",
-    "cf:deploy": "opennextjs-cloudflare deploy"
+    "cf:build": "node --check offline.mjs",
+    "cf:deploy": "wrangler deploy --secrets-file offline-bindings.json"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

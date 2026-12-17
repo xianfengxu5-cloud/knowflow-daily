@@ -1,31 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "main": ".open-next/worker.js",
+  "main": "offline.mjs",
   "name": "knowflow-daily",
   "compatibility_date": "2026-12-11",
-  "compatibility_flags": [
-    "nodejs_compat",
-    "nodejs_compat_populate_process_env",
-    "global_fetch_strictly_public"
-  ],
-  "assets": {
-    "directory": ".open-next/assets",
-    "binding": "ASSETS"
-  },
-  "services": [
-    {
-      "binding": "WORKER_SELF_REFERENCE",
-      "service": "knowflow-daily"
-    }
-  ],
-  "vars": {
-    "NEXT_PUBLIC_SUPABASE_URL": "https://xjhtxxnsignhukcpgsfk.supabase.co",
-    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_IB0nj_5t51C5gPBUnDyfVg_jQZLylX2"
-  },
-  "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
-  }
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": { "crons": [] }
 }
